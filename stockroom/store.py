@@ -25,27 +25,31 @@ def save(stock, path):
     """Write `stock` to the file at `path`, replacing it whole or not at all."""
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
-    directory = os.path.dirname(os.path.abspath(path))
+    # Like open(path, "w"), follow a symbolic link and update what it points to.
+    path = os.path.realpath(path)
+    directory = os.path.dirname(path)
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except FileNotFoundError:
         mode = None
-    # Created with 0o666 so the umask applies, as it would for open(path, "w").
+    # Created with the existing file's mode (never broader, the umask only removes bits), or with
+    # 0o666 for a new file so the umask applies as it would for open(path, "w").
     while True:
         temp = os.path.join(directory, f".{os.path.basename(path)}.{secrets.token_hex(8)}.tmp")
         try:
-            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                         0o666 if mode is None else mode)
             break
         except FileExistsError:
             continue
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            if mode is not None:
+                os.fchmod(stream.fileno(), mode)  # undo any bits the umask removed, before writing
             json.dump(data, stream, indent=2, ensure_ascii=False)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-            if mode is not None:
-                os.fchmod(stream.fileno(), mode)
         os.replace(temp, path)
     except BaseException:
         try:

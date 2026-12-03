@@ -60,6 +60,43 @@ class StoreTests(unittest.TestCase):
                 store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
                 self.assertEqual(os.stat(self.path).st_mode & 0o7777, mode)
 
+    def test_temporary_file_is_never_broader_than_the_existing_file(self):
+        store.save(Stock(), self.path)
+        os.chmod(self.path, 0o600)
+        modes = []
+        real_fsync = os.fsync
+
+        def fsync(fd):
+            modes.append(os.fstat(fd).st_mode & 0o7777)
+            real_fsync(fd)
+        old = os.umask(0o022)
+        try:
+            with mock.patch("stockroom.store.os.fsync", side_effect=fsync):
+                store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        finally:
+            os.umask(old)
+        self.assertEqual(modes, [0o600])
+
+    def test_umask_does_not_narrow_existing_permissions(self):
+        store.save(Stock(), self.path)
+        os.chmod(self.path, 0o640)
+        old = os.umask(0o077)
+        try:
+            store.save(Stock(), self.path)
+        finally:
+            os.umask(old)
+        self.assertEqual(os.stat(self.path).st_mode & 0o7777, 0o640)
+
+    def test_saving_through_a_symlink_updates_the_target(self):
+        target = os.path.join(self.dir.name, "real.json")
+        link = os.path.join(self.dir.name, "link.json")
+        store.save(Stock([Item("A-1", "Anvil", 5)]), target)
+        os.symlink("real.json", link)
+        store.save(Stock([Item("B-2", "Bolt", 9)]), link)
+        self.assertTrue(os.path.islink(link))
+        self.assertEqual(store.load(target).items(), [Item("B-2", "Bolt", 9)])
+        self.assertEqual(sorted(os.listdir(self.dir.name)), ["link.json", "real.json"])
+
     def test_new_file_follows_the_umask(self):
         old = os.umask(0o027)
         try:
