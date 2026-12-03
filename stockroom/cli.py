@@ -16,6 +16,8 @@ def parser():
     add.add_argument("sku")
     add.add_argument("name")
     add.add_argument("quantity", type=int)
+    find = commands.add_parser("find", help="print the items whose name contains TEXT, in the format of list")
+    find.add_argument("text", metavar="TEXT")
     remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
     remove.add_argument("sku")
     remove.add_argument("quantity", type=int)
@@ -39,8 +41,9 @@ def main(argv=None, out=None, err=None):
         elif args.command == "remove":
             stock.remove(args.sku, args.quantity)
             store.save(stock, args.file)
-        elif args.command == "list":
-            for item in stock.items():
+        elif args.command in ("list", "find"):
+            items = stock.items() if args.command == "list" else stock.find(args.text)
+            for item in items:
                 out.write(f"{item.sku}\t{item.quantity}\t{item.name}\n")
         elif args.command == "report":
             out.write(report.render(stock))

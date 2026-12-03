@@ -11,6 +11,7 @@ Exit status: 0 when the command was done, 1 when it failed (the reason is printe
 | Command | What it does |
 | --- | --- |
 | `add SKU NAME QUANTITY` | Adds a quantity of an item. A new SKU creates the item; a known SKU keeps its name. |
+| `find TEXT` | Prints the items whose name contains `TEXT`, in the format of `list`. Case and Unicode composition are ignored, and white space around `TEXT` is dropped. Prints nothing and succeeds when nothing matches; a blank `TEXT` fails. |
 | `list` | Prints every item as SKU, quantity and name, separated by tabs, ordered by SKU. |
 | `remove SKU QUANTITY` | Takes a quantity of an item out of stock. |
 | `report` | Prints the stock report: one line per item, then a total line. |
