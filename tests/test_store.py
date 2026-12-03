@@ -39,8 +39,8 @@ class StoreTests(unittest.TestCase):
             store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
         self.assertEqual(calls[0], "fsync")
         kind, source, target = calls[1]
-        self.assertEqual((kind, target), ("replace", self.path))
-        self.assertEqual(os.path.dirname(source), self.dir.name)
+        self.assertEqual((kind, target), ("replace", os.path.realpath(self.path)))
+        self.assertEqual(os.path.dirname(source), os.path.realpath(self.dir.name))
         self.assertEqual(os.listdir(self.dir.name), ["stock.json"])
 
     def assert_failure_leaves_file(self, patch):
@@ -88,3 +88,19 @@ class StoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_save_through_a_symlink_updates_the_target(self):
+        target_dir = os.path.join(self.dir.name, "real")
+        os.mkdir(target_dir)
+        target = os.path.join(target_dir, "stock.json")
+        with open(target, "w", encoding="utf-8") as stream:
+            stream.write("old\n")
+        os.chmod(target, 0o640)
+        os.symlink(target, self.path)
+        store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        self.assertTrue(os.path.islink(self.path))
+        self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
+        self.assertEqual(store.load(self.path).items(), [Item("A-1", "Anvil", 5)])
+        self.assertEqual(os.stat(target).st_mode & 0o777, 0o640)
+        self.assertEqual(os.listdir(target_dir), ["stock.json"])
+        self.assertEqual(sorted(os.listdir(self.dir.name)), ["real", "stock.json"])
