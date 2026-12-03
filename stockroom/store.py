@@ -1,4 +1,5 @@
 """Reading and writing a stock file."""
+import errno
 import json
 import os
 import secrets
@@ -7,6 +8,7 @@ import stat
 from .model import Item, Stock
 
 VERSION = 1
+_MAX_LINKS = 40
 
 
 def load(path):
@@ -26,7 +28,20 @@ def save(stock, path):
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
     # Like open(path, "w"), write through symbolic links (chains, relative and dangling ones too).
-    path = os.path.realpath(path)
+    # Resolve links one at a time without normalizing the path, so the operating system
+    # still traverses every component (a missing one before ".." is an error, as for open()).
+    for _ in range(_MAX_LINKS):
+        try:
+            target = os.readlink(path)
+        except FileNotFoundError:
+            break
+        except OSError as error:
+            if error.errno == errno.EINVAL:  # not a link
+                break
+            raise
+        path = os.path.join(os.path.dirname(path), target)
+    else:
+        raise OSError(errno.ELOOP, os.strerror(errno.ELOOP), path)
     directory = os.path.dirname(path)
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)

@@ -106,6 +106,53 @@ class StoreTests(unittest.TestCase):
         os.symlink(target, self.path)
         self._assert_saved_through(self.path, target)
 
+    def _assert_save_refused(self, path, error):
+        victim = os.path.join(self.dir.name, "stock.json")
+        store.save(Stock([Item("A-1", "Anvil", 5)]), victim)
+        with open(victim, "rb") as stream:
+            before = stream.read()
+        with self.assertRaises(error):
+            store.save(Stock(), path)
+        with open(victim, "rb") as stream:
+            self.assertEqual(stream.read(), before)
+        self.assertEqual(sorted(os.listdir(self.dir.name)), ["stock.json"])
+
+    def test_save_refuses_missing_component_before_dotdot(self):
+        self._assert_save_refused(os.path.join(self.dir.name, "missing", "..", "stock.json"), FileNotFoundError)
+
+    def test_save_refuses_non_directory_component_before_dotdot(self):
+        with open(os.path.join(self.dir.name, "file"), "w"):
+            pass
+        victim = os.path.join(self.dir.name, "stock.json")
+        store.save(Stock(), victim)
+        with self.assertRaises(NotADirectoryError):
+            store.save(Stock(), os.path.join(self.dir.name, "file", "..", "stock.json"))
+
+    def test_save_refuses_symlink_target_with_missing_component_before_dotdot(self):
+        link = os.path.join(self.dir.name, "link.json")
+        os.symlink(os.path.join("missing", "..", "stock.json"), link)
+        victim = os.path.join(self.dir.name, "stock.json")
+        store.save(Stock([Item("A-1", "Anvil", 5)]), victim)
+        with open(victim, "rb") as stream:
+            before = stream.read()
+        with self.assertRaises(FileNotFoundError):
+            store.save(Stock(), link)
+        with open(victim, "rb") as stream:
+            self.assertEqual(stream.read(), before)
+        self.assertEqual(sorted(os.listdir(self.dir.name)), ["link.json", "stock.json"])
+
+    def test_save_refuses_symlink_loop(self):
+        os.symlink("b.json", os.path.join(self.dir.name, "a.json"))
+        os.symlink("a.json", os.path.join(self.dir.name, "b.json"))
+        with self.assertRaises(OSError):
+            store.save(Stock(), os.path.join(self.dir.name, "a.json"))
+        self.assertEqual(sorted(os.listdir(self.dir.name)), ["a.json", "b.json"])
+
+    def test_save_follows_existing_dotdot_path(self):
+        os.mkdir(os.path.join(self.dir.name, "sub"))
+        store.save(Stock([Item("A-1", "Anvil", 5)]), os.path.join(self.dir.name, "sub", "..", "stock.json"))
+        self.assertEqual(store.load(self.path).items(), [Item("A-1", "Anvil", 5)])
+
     def test_failed_save_through_symlink_keeps_target(self):
         target = os.path.join(self.dir.name, "real.json")
         store.save(Stock([Item("A-1", "Anvil", 5)]), target)
