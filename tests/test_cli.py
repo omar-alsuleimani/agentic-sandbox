@@ -34,6 +34,38 @@ class CliTests(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertEqual(err, "stockroom: no item with SKU NOPE\n")
 
+    def read_file(self):
+        with open(self.file, "rb") as stream:
+            return stream.read()
+
+    def test_rename(self):
+        self.run_cli("add", "B-2", "Bolt", "1")
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.assertEqual(self.run_cli("rename", "A-1", "C-3"), (0, "", ""))
+        self.assertEqual(self.run_cli("list"), (0, "B-2\t1\tBolt\nC-3\t5\tAnvil\n", ""))
+
+    def test_rename_to_the_same_sku(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        before = self.read_file()
+        self.assertEqual(self.run_cli("rename", "A-1", "A-1"), (0, "", ""))
+        self.assertEqual(self.read_file(), before)
+
+    def test_rename_unknown_sku_fails_and_leaves_the_file(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        before = self.read_file()
+        self.assertEqual(self.run_cli("rename", "NOPE", "X"), (1, "", "stockroom: no item with SKU NOPE\n"))
+        self.assertEqual(self.read_file(), before)
+
+    def test_rename_to_a_taken_or_blank_sku_fails_and_leaves_the_file(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-2", "Bolt", "1")
+        before = self.read_file()
+        for new in ("B-2", "", "   "):
+            code, out, err = self.run_cli("rename", "A-1", new)
+            self.assertEqual((code, out), (1, ""))
+            self.assertTrue(err.startswith("stockroom: "), err)
+            self.assertEqual(self.read_file(), before)
+
     def test_a_command_line_that_is_not_understood(self):
         with unittest.mock.patch("sys.stderr", io.StringIO()):
             self.assertEqual(self.run_cli("frobnicate")[0], 2)

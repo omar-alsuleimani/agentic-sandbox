@@ -63,3 +63,17 @@ class Stock:
             raise InsufficientStock(f"only {item.quantity} of {sku} in stock, cannot remove {quantity}")
         item.quantity -= quantity
         return item
+
+    def rename(self, old, new):
+        """Give the item with SKU `old` the SKU `new`. Renaming to the SKU it already has changes nothing."""
+        item = self.get(old)
+        if not new.strip():
+            raise ValueError("SKU must not be empty")
+        if new == old:
+            return item
+        if new in self._items:
+            raise ValueError(f"an item with SKU {new} already exists")
+        del self._items[old]
+        item.sku = new
+        self._items[new] = item
+        return item
