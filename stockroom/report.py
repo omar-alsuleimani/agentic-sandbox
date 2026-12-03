@@ -14,19 +14,22 @@ def render(stock):
     return "\n".join(lines) + "\n"
 
 
-def _line_feeds(value):
-    """A field with every line break (CRLF or lone CR) turned into a line feed."""
-    return value.replace("\r\n", "\n").replace("\r", "\n")
+def _field(value):
+    """A text field for CSV; a carriage return cannot be written, so it is refused rather than altered."""
+    if "\r" in value:
+        raise ValueError(f"cannot write {value!r} as CSV: it contains a carriage return")
+    return value
 
 
 def render_csv(stock):
     """The stock as CSV: a header row, then one row per item ordered by SKU. No total row.
 
-    The output has no carriage return: one in a field (alone or as CRLF) is written as a line feed.
+    The output has no carriage return and fields are never altered: a name or SKU containing
+    a carriage return (alone or as CRLF) raises ValueError.
     """
     buffer = io.StringIO(newline="")
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(["sku", "quantity", "name"])
     for item in stock.items():
-        writer.writerow([_line_feeds(item.sku), item.quantity, _line_feeds(item.name)])
+        writer.writerow([_field(item.sku), item.quantity, _field(item.name)])
     return buffer.getvalue()

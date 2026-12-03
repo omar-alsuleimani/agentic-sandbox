@@ -35,6 +35,12 @@ class CliTests(unittest.TestCase):
         out.flush()
         self.assertEqual(raw.getvalue(), b"sku,quantity,name\nA-1,5,Anvil\n")
 
+    def test_report_csv_with_carriage_return_fails(self):
+        self.run_cli("add", "A-1", "one\rtwo", "5")
+        status, out, err = self.run_cli("report", "--format", "csv")
+        self.assertEqual((status, out), (1, ""))
+        self.assertIn("carriage return", err)
+
     def test_report_text_is_default(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         self.assertEqual(self.run_cli("report", "--format", "text"), self.run_cli("report"))
