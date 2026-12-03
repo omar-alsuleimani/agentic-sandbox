@@ -25,14 +25,17 @@ def save(stock, path):
     """Write `stock` to the file at `path`."""
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
-    directory = os.path.dirname(os.path.abspath(path))
+    # Work on the real file (symlinks followed, as open() does) as bytes, so str,
+    # bytes and path-like arguments are all handled the same way.
+    path = os.fsencode(os.path.realpath(os.fspath(path)))
+    directory, name = os.path.split(path)
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except FileNotFoundError:
         mode = None
     # Created with 0o666 so the umask applies, like a plain open(path, "w").
     while True:
-        tmp = os.path.join(directory, f".{os.path.basename(path)}.{secrets.token_hex(6)}.tmp")
+        tmp = os.path.join(directory, b"." + name + b"." + secrets.token_hex(6).encode() + b".tmp")
         try:
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
             break
