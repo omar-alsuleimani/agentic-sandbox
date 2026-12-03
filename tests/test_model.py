@@ -3,6 +3,14 @@ import unittest
 from stockroom import Item, Stock, UnknownItem
 
 
+class RenameToSameSkuTests(unittest.TestCase):
+    def test_allowed_even_if_the_sku_is_blank(self):
+        for sku in ("A-1", "", "  "):
+            stock = Stock([Item(sku, "Anvil", 5)])
+            self.assertIs(stock.rename(sku, sku), stock.get(sku))
+            self.assertEqual([(i.sku, i.name, i.quantity) for i in stock.items()], [(sku, "Anvil", 5)])
+
+
 class StockTests(unittest.TestCase):
     def test_add_creates_then_increases(self):
         stock = Stock()
