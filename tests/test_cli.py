@@ -51,7 +51,7 @@ class CliTests(unittest.TestCase):
         self.run_cli("add", "A-1", "Anvil", "5")
         with open(self.file, "rb") as stream:
             before = stream.read()
-        for bad in ("2.0", "abc", "1e3", "", "0x10", "-1.5"):
+        for bad in ("2.0", "abc", "1e3", "", "0x10", "-1.5", "-1e3", "-abc", "-x", "--5", "-"):
             for argv in (("add", "A-1", "Anvil", bad), ("add", "N-1", "New", bad),
                          ("remove", "A-1", bad)):
                 with self.subTest(argv=argv):

@@ -16,10 +16,20 @@ def whole_number(text):
     return int(text)
 
 
+class CommandParser(argparse.ArgumentParser):
+    """A command whose only option is --help: every other argument is a value, even one that starts with a dash."""
+
+    def parse_known_args(self, args=None, namespace=None):
+        args = list(args or [])
+        if self._positionals._group_actions and not {"-h", "--help"} & set(args):
+            args.insert(0, "--")
+        return super().parse_known_args(args, namespace)
+
+
 def parser():
     top = argparse.ArgumentParser(prog="stockroom", description="Keep stock in a JSON file.")
     top.add_argument("--file", default="stock.json", help="the stock file (default: stock.json)")
-    commands = top.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    commands = top.add_subparsers(dest="command", required=True, metavar="COMMAND", parser_class=CommandParser)
     add = commands.add_parser("add", help="add a quantity of an item, creating the item if needed")
     add.add_argument("sku")
     add.add_argument("name")
