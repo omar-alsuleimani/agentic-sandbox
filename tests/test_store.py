@@ -55,6 +55,87 @@ class StoreTests(unittest.TestCase):
             store.save(Stock(), self.path)
         self.assertEqual(calls, ["fsync", "replace"])
 
+    def test_content_is_flushed_before_fsync(self):
+        stock = Stock([Item("A-1", "Anvil", 5), Item("Ü-2", "Überzug", 1)])
+        store.save(stock, self.path)
+        with open(self.path, "rb") as stream:
+            expected = stream.read()
+        seen = []
+        real_fsync = os.fsync
+
+        def fsync(fd):
+            (temp,) = [n for n in os.listdir(self.dir.name) if n.endswith(".tmp")]
+            with open(os.path.join(self.dir.name, temp), "rb") as stream:
+                seen.append(stream.read())
+            real_fsync(fd)
+
+        for target in (self.path, os.path.join(self.dir.name, "new.json")):
+            seen.clear()
+            with mock.patch("os.fsync", fsync):
+                store.save(stock, target)
+            self.assertEqual(seen, [expected])
+
+    def test_temp_file_is_in_the_stock_files_directory(self):
+        real_replace = os.replace
+        other = tempfile.TemporaryDirectory()
+        self.addCleanup(other.cleanup)
+        real_link = os.path.join(self.dir.name, "link.json")
+        target = os.path.join(other.name, "target.json")
+        os.symlink(target, real_link)
+        sub = os.path.join(self.dir.name, "sub")
+        os.mkdir(sub)
+        cases = [(self.path, self.dir.name), (os.path.join(sub, "s.json"), sub), (real_link, other.name)]
+        for path, directory in cases:
+            with self.subTest(path=path):
+                sources = []
+
+                def replace(src, dst):
+                    sources.append(os.path.dirname(os.path.realpath(src)))
+                    real_replace(src, dst)
+
+                with mock.patch("os.replace", replace):
+                    store.save(Stock(), path)
+                self.assertEqual(sources, [os.path.realpath(directory)])
+
+    @unittest.skipIf(os.name == "nt", "symbolic links")
+    def test_symlinked_stock_file_is_written_through(self):
+        other = tempfile.TemporaryDirectory()
+        self.addCleanup(other.cleanup)
+        target = os.path.join(other.name, "target.json")
+        middle = os.path.join(self.dir.name, "middle.json")
+        os.symlink(target, middle)
+        os.symlink("middle.json", self.path)
+        for path in (self.path, middle):
+            for existing in (False, True):
+                with self.subTest(path=path, existing=existing):
+                    if not existing and os.path.exists(target):
+                        os.unlink(target)  # dangling link: save creates the target
+                    store.save(Stock([Item("A-1", "Anvil", 5)]), path)
+                    self.assertTrue(os.path.islink(self.path))
+                    self.assertTrue(os.path.islink(middle))
+                    self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
+                    self.assertEqual(sorted(os.listdir(other.name)), ["target.json"])
+
+    @unittest.skipIf(os.name == "nt", "POSIX permission bits")
+    def test_temp_file_is_never_wider_than_the_stock_file(self):
+        old = os.umask(0o022)
+        self.addCleanup(os.umask, old)
+        real_dump = json.dump
+        for mode in (0o600, 0o400, 0o640, 0o660):
+            with self.subTest(mode=mode):
+                store.save(Stock(), self.path)
+                os.chmod(self.path, mode)
+                modes = []
+
+                def dump(data, stream, **kwargs):
+                    modes.append(os.fstat(stream.fileno()).st_mode & 0o777)
+                    real_dump(data, stream, **kwargs)
+
+                with mock.patch("json.dump", dump):
+                    store.save(Stock(), self.path)
+                self.assertEqual(modes, [mode])
+                self.assertEqual(os.stat(self.path).st_mode & 0o777, mode)
+
     @unittest.skipIf(os.name == "nt", "POSIX permission bits")
     def test_existing_file_keeps_permissions(self):
         for mode in (0o600, 0o640):
