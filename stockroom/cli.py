@@ -1,11 +1,17 @@
 """The command line: python3 -m stockroom --file FILE COMMAND ..."""
 import argparse
+import re
 import sys
 
 from . import report, store
 from .model import InsufficientStock, UnknownItem
 
 OK, FAILED, USAGE = 0, 1, 2
+
+
+# argparse reads "-1e-1" as an option on some Pythons; these commands have no options that start
+# with a digit, so "-<digit>" and "-.<digit>" are quantities for the model to refuse.
+NEGATIVE = re.compile(r"^-\.?\d")
 
 
 def quantity(text):
@@ -24,9 +30,11 @@ def parser():
     add.add_argument("sku")
     add.add_argument("name")
     add.add_argument("quantity", type=quantity)
+    add._negative_number_matcher = NEGATIVE
     remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
     remove.add_argument("sku")
     remove.add_argument("quantity", type=quantity)
+    remove._negative_number_matcher = NEGATIVE
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
     commands.add_parser("report", help="print the stock report")
     return top

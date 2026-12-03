@@ -42,7 +42,9 @@ class CliTests(unittest.TestCase):
                      ("remove", "A-1", "6"), ("remove", "A-1", "0"),
                      ("add", "A-1", "Anvil", "2.0"), ("add", "B", "Bolt", "1.5"),
                      ("add", "B", "Bolt", "two"), ("remove", "A-1", "2.0"),
-                     ("remove", "A-1", "x")):
+                     ("remove", "A-1", "x"), ("add", "B", "Bolt", "-1e-1"),
+                     ("add", "B", "Bolt", "-.5"), ("remove", "A-1", "-1e-1"),
+                     ("remove", "A-1", "-1"), ("remove", "A-1", "-.5")):
             code, out, err = self.run_cli(*argv)
             self.assertEqual(code, 1, argv)
             self.assertTrue(err.startswith("stockroom: "), argv)
