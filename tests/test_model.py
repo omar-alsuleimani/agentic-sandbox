@@ -1,6 +1,32 @@
 import unittest
 
 from stockroom import Item, Stock, UnknownItem
+from stockroom.model import InsufficientStock
+
+
+class QuantityTests(unittest.TestCase):
+    def test_bad_quantities_refused(self):
+        for bad in (0, -1, 2.0, 1.5, True, False, "3", None):
+            stock = Stock([Item("A-1", "Anvil", 5)])
+            with self.assertRaises(ValueError):
+                stock.add("A-1", "Anvil", bad)
+            with self.assertRaises(ValueError):
+                stock.remove("A-1", bad)
+            with self.assertRaises(ValueError):
+                stock.add("B-2", "Bolt", bad)
+            self.assertNotIn("B-2", stock)
+            self.assertEqual(stock.get("A-1").quantity, 5)
+
+    def test_remove_more_than_there_is(self):
+        stock = Stock([Item("A-1", "Anvil", 5)])
+        with self.assertRaises(InsufficientStock):
+            stock.remove("A-1", 6)
+        self.assertEqual(stock.get("A-1").quantity, 5)
+
+    def test_remove_all_keeps_item(self):
+        stock = Stock([Item("A-1", "Anvil", 5)])
+        stock.remove("A-1", 5)
+        self.assertEqual(stock.get("A-1").quantity, 0)
 
 
 class StockTests(unittest.TestCase):
