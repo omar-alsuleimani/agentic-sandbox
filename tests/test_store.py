@@ -98,8 +98,8 @@ class StoreTests(unittest.TestCase):
         self.assertTrue(os.path.islink(self.path))
         self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
 
-    def test_temp_file_is_never_broader_than_the_existing_file(self):
-        for mode in (0o600, 0o400, 0o640):
+    def test_temp_file_is_private_while_content_is_written(self):
+        for mode in (0o600, 0o400, 0o666, 0o644):
             with self.subTest(mode=oct(mode)):
                 store.save(Stock(), self.path)
                 os.chmod(self.path, mode)
@@ -111,22 +111,43 @@ class StoreTests(unittest.TestCase):
                     modes.extend(os.stat(os.path.join(self.dir.name, n)).st_mode & 0o777 for n in temps)
                     return real_dump(*args, **kwargs)
 
-                old = os.umask(0)
-                try:
-                    with mock.patch("stockroom.store.json.dump", side_effect=dump):
-                        store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
-                finally:
-                    os.umask(old)
-                self.assertEqual(modes, [mode])
-                self.assertEqual(os.stat(self.path).st_mode & 0o777, mode)
+                with mock.patch("stockroom.store.json.dump", side_effect=dump):
+                    store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+                self.assertEqual(modes, [0o600])
+                self.assertEqual(os.stat(self.path).st_mode & 0o7777, mode)
 
     def test_existing_permissions_are_kept(self):
-        for mode in (0o600, 0o640):
+        for mode in (0o600, 0o640, 0o4755, 0o2755, 0o6750, 0o4700):
             with self.subTest(mode=oct(mode)):
                 store.save(Stock(), self.path)
                 os.chmod(self.path, mode)
+                if os.stat(self.path).st_mode & 0o7777 != mode:
+                    self.skipTest(f"this system does not let us set mode {oct(mode)}")
                 store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
-                self.assertEqual(os.stat(self.path).st_mode & 0o777, mode)
+                self.assertEqual(os.stat(self.path).st_mode & 0o7777, mode)
+
+    def test_existing_mode_is_applied_after_the_content_is_written(self):
+        # Writing clears setuid and setgid, so the mode has to be applied once the content is out.
+        for mode in (0o6750, 0o4755, 0o2755, 0o640):
+            with self.subTest(mode=oct(mode)):
+                store.save(Stock(), self.path)
+                events = []
+                real_stat = os.stat
+
+                def fake_stat(p, *a, **k):
+                    result = real_stat(p, *a, **k)
+                    if p == os.path.realpath(self.path):
+                        values = list(result)
+                        values[0] = (result.st_mode & ~0o7777) | mode
+                        result = os.stat_result(values)
+                    return result
+
+                with mock.patch("stockroom.store.os.stat", side_effect=fake_stat), \
+                        mock.patch("stockroom.store.os.fchmod", side_effect=lambda fd, m: events.append(("chmod", m))), \
+                        mock.patch("stockroom.store.os.fsync", side_effect=lambda fd: events.append(("fsync",))), \
+                        mock.patch("stockroom.store.json.dump", side_effect=lambda *a, **k: events.append(("dump",))):
+                    store.save(Stock(), self.path)
+                self.assertEqual(events, [("dump",), ("chmod", mode), ("fsync",)])
 
     def test_new_file_follows_umask(self):
         old = os.umask(0o027)
