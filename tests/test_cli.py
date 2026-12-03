@@ -52,6 +52,15 @@ class CliTests(unittest.TestCase):
             ("remove", "A-1", "False"),
             ("remove", "A-1", "1e2"),
             ("remove", "A-1", "-1.5"),
+            ("add", "A-1", "Anvil", "-abc"),
+            ("add", "NEW", "New", "--bad"),
+            ("add", "A-1", "Anvil", "-1e2"),
+            ("add", "A-1", "Anvil", "-"),
+            ("remove", "A-1", "-NaN"),
+            ("remove", "A-1", "-1.2.3"),
+            ("remove", "A-1", "-0x1"),
+            ("remove", "A-1", "--5"),
+            ("remove", "A-1", "-x y"),
         ):
             with self.subTest(argv=argv):
                 code, out, err = self.run_cli(*argv)
