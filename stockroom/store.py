@@ -7,6 +7,7 @@ import stat
 from .model import Item, Stock
 
 VERSION = 1
+UNLINK_ATTEMPTS = 3
 
 
 def load(path):
@@ -35,8 +36,10 @@ def save(stock, path):
     while True:
         temp = os.path.join(directory, f".{name}.{secrets.token_hex(4)}.tmp")
         try:
-            # 0o666 lets the process's umask decide the permissions of a new file.
-            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+            # A new file gets what open(path, "w") would give it (0o666 less the umask). Content
+            # that replaces an existing file is created with at most that file's mode (the umask
+            # may only take bits away) and gets exactly that mode below.
+            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666 if mode is None else mode)
             break
         except FileExistsError:
             continue
@@ -49,9 +52,23 @@ def save(stock, path):
                 os.fchmod(stream.fileno(), mode)
             os.fsync(stream.fileno())
         os.replace(temp, path)
-    except BaseException:
+    except BaseException as error:
+        _discard(temp, error)
+        raise
+
+
+def _discard(temp, error):
+    """Remove the temporary file `temp`, retrying a refused removal a few times.
+
+    The operating system may keep refusing; the error being handled stays the one reported,
+    with a note saying which file is left behind.
+    """
+    for attempt in range(UNLINK_ATTEMPTS):
         try:
             os.unlink(temp)
-        except OSError:
-            pass  # best effort: the original exception is the one to report
-        raise
+            return
+        except FileNotFoundError:
+            return
+        except OSError as refused:
+            last = refused
+    error.add_note(f"could not remove temporary file {temp}: {last}")

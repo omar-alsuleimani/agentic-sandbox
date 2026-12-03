@@ -88,11 +88,60 @@ class StoreTests(unittest.TestCase):
         self.assertTrue(os.path.islink(link))
         self.assertEqual(len(store.load(target)), 1)
 
-    def test_failed_cleanup_does_not_hide_the_error(self):
-        with mock.patch("os.replace", side_effect=OSError("replace failed")), \
-                mock.patch("os.unlink", side_effect=PermissionError("unlink failed")):
-            with self.assertRaisesRegex(OSError, "replace failed"):
+    def test_refused_removal_is_retried_so_no_temp_file_stays(self):
+        real_unlink = os.unlink
+        for refusals in (1, store.UNLINK_ATTEMPTS - 1):
+            for failing in ("os.replace", "os.fsync", "json.dump"):
+                with self.subTest(refusals=refusals, failing=failing):
+                    calls = []
+
+                    def unlink(temp):
+                        calls.append(temp)
+                        if len(calls) <= refusals:
+                            raise PermissionError("refused")
+                        real_unlink(temp)
+
+                    with mock.patch(failing, side_effect=OSError("save failed")), mock.patch("os.unlink", unlink):
+                        with self.assertRaisesRegex(OSError, "save failed"):
+                            store.save(Stock(), self.path)
+                    self.assertEqual(os.listdir(self.dir.name), [])
+
+    def test_persistent_refusal_keeps_the_error_and_names_the_leftover(self):
+        store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        with open(self.path, "rb") as stream:
+            before = stream.read()
+        for failing in ("os.replace", "os.fsync", "json.dump"):
+            with self.subTest(failing=failing):
+                with mock.patch(failing, side_effect=OSError("save failed")), \
+                        mock.patch("os.unlink", side_effect=PermissionError("refused")):
+                    with self.assertRaises(OSError) as caught:
+                        store.save(Stock(), self.path)
+                self.assertEqual(str(caught.exception), "save failed")
+                (leftover,) = [n for n in os.listdir(self.dir.name) if n != "stock.json"]
+                self.assertIn(leftover, "\n".join(caught.exception.__notes__))
+                os.unlink(os.path.join(self.dir.name, leftover))
+                with open(self.path, "rb") as stream:
+                    self.assertEqual(stream.read(), before)
+
+    def test_replacement_content_is_never_more_readable_than_the_file_it_replaces(self):
+        old = os.umask(0o022)
+        self.addCleanup(os.umask, old)
+        real_fchmod = os.fchmod
+        for mode in (0o600, 0o640, 0o400):
+            with self.subTest(mode=oct(mode)):
                 store.save(Stock(), self.path)
+                os.chmod(self.path, mode)
+                seen = []
+
+                def fchmod(fd, new_mode):
+                    seen.append(stat.S_IMODE(os.fstat(fd).st_mode))
+                    real_fchmod(fd, new_mode)
+
+                with mock.patch("os.fchmod", fchmod):
+                    store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+                self.assertEqual(len(seen), 1)
+                self.assertEqual(seen[0] & ~mode, 0)
+                self.assertEqual(stat.S_IMODE(os.stat(self.path).st_mode), mode)
 
     def test_failure_keeps_file_and_leaves_no_temp(self):
         store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
