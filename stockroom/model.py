@@ -54,3 +54,17 @@ class Stock:
         item = self.get(sku)
         item.quantity -= quantity
         return item
+
+    def rename(self, old, new):
+        """Give the item with SKU `old` the SKU `new`."""
+        item = self.get(old)
+        if not new.strip():
+            raise ValueError("SKU must not be blank")
+        if new == old:
+            return item
+        if new in self._items:
+            raise ValueError(f"an item with SKU {new} already exists")
+        del self._items[old]
+        item.sku = new
+        self._items[new] = item
+        return item
