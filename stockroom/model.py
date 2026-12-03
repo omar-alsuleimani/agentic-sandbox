@@ -1,4 +1,5 @@
 """Items and the stock that holds them."""
+import unicodedata
 from dataclasses import dataclass
 
 
@@ -22,6 +23,12 @@ def _check_quantity(quantity):
         raise ValueError(f"quantity must be a positive whole number, not {quantity!r}")
 
 
+def _fold(text):
+    """`text` in a form that compares equal whatever its case or composition."""
+    folded = unicodedata.normalize("NFD", text).casefold()
+    return unicodedata.normalize("NFD", folded)
+
+
 class Stock:
     """Items by SKU. A SKU is compared exactly as written."""
 
@@ -39,6 +46,16 @@ class Stock:
     def items(self):
         """Every item, ordered by SKU."""
         return [self._items[sku] for sku in sorted(self._items)]
+
+    def find(self, text):
+        """The items whose name contains `text`, ordered by SKU.
+
+        Case and composition are ignored, and so is white space around `text`.
+        """
+        needle = _fold(text.strip())
+        if not needle:
+            raise ValueError("text to find must not be blank")
+        return [item for item in self.items() if needle in _fold(item.name)]
 
     def get(self, sku):
         try:

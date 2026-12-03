@@ -23,6 +23,21 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("remove", "A-1", "2")[0], 0)
         self.assertEqual(self.run_cli("list"), (0, "A-1\t3\tAnvil\n", ""))
 
+    def test_find(self):
+        self.run_cli("add", "B-2", "Big Anvil", "1")
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "C-3", "Saw", "2")
+        self.assertEqual(self.run_cli("find", " ANVIL "), (0, "A-1\t5\tAnvil\nB-2\t1\tBig Anvil\n", ""))
+
+    def test_find_without_match_prints_nothing(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.assertEqual(self.run_cli("find", "saw"), (0, "", ""))
+
+    def test_find_blank_fails(self):
+        code, out, err = self.run_cli("find", "  ")
+        self.assertEqual((code, out), (1, ""))
+        self.assertTrue(err.startswith("stockroom: "))
+
     def test_report(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         code, out, _ = self.run_cli("report")

@@ -61,5 +61,36 @@ class StockTests(unittest.TestCase):
         self.assertEqual(stock.get("A-1").quantity, 0)
 
 
+class FindTests(unittest.TestCase):
+    def stock(self, *names):
+        return Stock([Item(f"S-{i}", name) for i, name in reversed(list(enumerate(names)))])
+
+    def test_substring_ordered_by_sku(self):
+        stock = self.stock("Big anvil", "Hammer", "Anvil")
+        self.assertEqual([i.sku for i in stock.find("anvil")], ["S-0", "S-2"])
+
+    def test_no_match(self):
+        self.assertEqual(self.stock("Anvil").find("saw"), [])
+
+    def test_case_in_every_script(self):
+        self.assertEqual(len(self.stock("Stra\u00dfe").find("STRASSE")), 1)
+        self.assertEqual(len(self.stock("STRASSE").find("stra\u00dfe")), 1)
+        self.assertEqual(len(self.stock("\u03a3\u039f\u03a6\u039f\u03a3").find("\u03c3\u03bf")), 1)
+
+    def test_composed_and_decomposed(self):
+        self.assertEqual(len(self.stock("Caf\u00e9").find("cafe\u0301")), 1)
+        self.assertEqual(len(self.stock("Cafe\u0301").find("caf\u00c9")), 1)
+        self.assertEqual(self.stock("Cafe").find("caf\u00e9"), [])
+
+    def test_surrounding_white_space_ignored(self):
+        self.assertEqual(len(self.stock("Anvil").find("  nvi\t\n")), 1)
+        self.assertEqual(self.stock("Big anvil").find(" big anvil "), self.stock("Big anvil").items())
+
+    def test_blank_raises(self):
+        for text in ("", "   ", "\t\n"):
+            with self.assertRaises(ValueError):
+                self.stock("Anvil").find(text)
+
+
 if __name__ == "__main__":
     unittest.main()
