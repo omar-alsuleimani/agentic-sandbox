@@ -28,7 +28,12 @@ class CliTests(unittest.TestCase):
         with open(self.file, "rb") as stream:
             before = stream.read()
         for argv in (("add", "A-1", "Anvil", "0"), ("add", "B-2", "Bolt", "-3"),
-                     ("remove", "A-1", "6"), ("remove", "A-1", "0"), ("remove", "A-1", "-1")):
+                     ("remove", "A-1", "6"), ("remove", "A-1", "0"), ("remove", "A-1", "-1"),
+                     ("add", "A-1", "Anvil", "2.0"), ("add", "B-2", "Bolt", "2.5"),
+                     ("add", "B-2", "Bolt", "abc"), ("add", "B-2", "Bolt", "True"),
+                     ("add", "B-2", "Bolt", ""), ("add", "B-2", "Bolt", "1e2"),
+                     ("remove", "A-1", "2.0"), ("remove", "A-1", "x"),
+                     ("remove", "A-1", "True"), ("remove", "A-1", "0.5")):
             with self.subTest(argv=argv):
                 code, out, err = self.run_cli(*argv)
                 self.assertEqual((code, out), (1, ""))
