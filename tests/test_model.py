@@ -41,8 +41,8 @@ class FindTests(unittest.TestCase):
         self.assertEqual(self.skus("STRASSE"), ["B"])
 
     def test_composed_and_decomposed(self):
-        self.assertEqual(self.skus("café"), ["A"])
-        stock = Stock([Item("D", "Café", 1)])
+        self.assertEqual(self.skus("cafe\u0301"), ["A"])
+        stock = Stock([Item("D", "Cafe\u0301", 1)])
         self.assertEqual([i.sku for i in stock.find("caf\u00c9")], ["D"])
 
     def test_strips_white_space(self):
