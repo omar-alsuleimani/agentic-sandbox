@@ -1,4 +1,5 @@
 """Items and the stock that holds them."""
+import unicodedata
 from dataclasses import dataclass
 
 
@@ -15,6 +16,23 @@ class Item:
     sku: str
     name: str
     quantity: int = 0
+
+
+def _fold(text):
+    """`text` in a form where case and composed or decomposed characters do not matter."""
+    normalize = unicodedata.normalize
+    return normalize("NFD", normalize("NFD", text).casefold())
+
+
+def _contains(name, needle):
+    """Whether folded `name` has folded `needle` in it, without cutting a letter from its combining marks."""
+    start = name.find(needle)
+    while start != -1:
+        end = start + len(needle)
+        if end == len(name) or not unicodedata.combining(name[end]):
+            return True
+        start = name.find(needle, start + 1)
+    return False
 
 
 class Stock:
@@ -34,6 +52,13 @@ class Stock:
     def items(self):
         """Every item, ordered by SKU."""
         return [self._items[sku] for sku in sorted(self._items)]
+
+    def find(self, text):
+        """The items whose name contains `text`, ordered by SKU. Case, composition and surrounding white space do not matter."""
+        needle = _fold(text.strip())
+        if not needle:
+            raise ValueError("nothing to search for")
+        return [item for item in self.items() if _contains(_fold(item.name), needle)]
 
     def get(self, sku):
         try:
