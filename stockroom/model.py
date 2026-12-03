@@ -17,9 +17,14 @@ class Item:
     quantity: int = 0
 
 
-def _check_quantity(quantity):
-    if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
+def _whole_quantity(quantity):
+    """The plain int value of a valid quantity, read from the int itself and not from methods a subclass overrides."""
+    if not isinstance(quantity, int) or isinstance(quantity, bool):
         raise ValueError(f"quantity must be a whole number greater than zero, not {quantity!r}")
+    value = int.__int__(quantity)
+    if value <= 0:
+        raise ValueError(f"quantity must be a whole number greater than zero, not {value!r}")
+    return value
 
 
 class Stock:
@@ -48,8 +53,7 @@ class Stock:
 
     def add(self, sku, name, quantity):
         """Add `quantity` of an item. A new SKU creates the item; a known one keeps its name."""
-        _check_quantity(quantity)
-        quantity = int(quantity)
+        quantity = _whole_quantity(quantity)
         if sku in self._items:
             self._items[sku].quantity += quantity
         else:
@@ -58,8 +62,7 @@ class Stock:
 
     def remove(self, sku, quantity):
         """Take `quantity` of an item out of stock."""
-        _check_quantity(quantity)
-        quantity = int(quantity)
+        quantity = _whole_quantity(quantity)
         item = self.get(sku)
         if quantity > item.quantity:
             raise InsufficientStock(f"only {item.quantity} of {sku} in stock, cannot remove {quantity}")

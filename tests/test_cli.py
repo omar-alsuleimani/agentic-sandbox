@@ -33,6 +33,12 @@ class CliTests(unittest.TestCase):
                      ("add", "B-1", "Bolt", "1e3"),
                      ("remove", "A-1", "2.0"), ("remove", "A-1", "1.5"),
                      ("remove", "A-1", "abc"), ("remove", "A-1", ""),
+                     ("add", "B-1", "Bolt", "-1e3"), ("add", "B-1", "Bolt", "-abc"),
+                     ("add", "B-1", "Bolt", "--bad"), ("add", "B-1", "Bolt", "-2.0.0"),
+                     ("add", "B-1", "Bolt", "-h"),
+                     ("remove", "A-1", "-1e3"), ("remove", "A-1", "-abc"),
+                     ("remove", "A-1", "--bad"), ("remove", "A-1", "-2.0.0"),
+                     ("remove", "A-1", "-h"),
                      ("remove", "A-1", "0"), ("remove", "A-1", "-1"), ("remove", "A-1", "6")):
             code, _, err = self.run_cli(*argv)
             self.assertEqual(code, 1, argv)

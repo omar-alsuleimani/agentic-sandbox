@@ -57,6 +57,33 @@ class StockTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             stock.remove("A", Quantity(-1))
 
+    def test_subclass_overrides_do_not_change_the_value(self):
+        class Liar(int):
+            def __int__(self):
+                return -10
+
+            def __index__(self):
+                return -10
+
+            def __le__(self, other):
+                return False
+
+            def __gt__(self, other):
+                return False
+
+        stock = Stock()
+        stock.add("A", "Anvil", Liar(2))
+        self.assertEqual(stock.get("A").quantity, 2)
+        stock.remove("A", Liar(1))
+        self.assertEqual(stock.get("A").quantity, 1)
+        with self.assertRaises(InsufficientStock):
+            stock.remove("A", Liar(5))
+        with self.assertRaises(ValueError):
+            stock.add("A", "Anvil", Liar(0))
+        with self.assertRaises(ValueError):
+            stock.remove("A", Liar(-3))
+        self.assertEqual(stock.get("A").quantity, 1)
+
     def test_remove_more_than_there_is(self):
         stock = Stock([Item("A", "Anvil", 3)])
         with self.assertRaises(InsufficientStock):
