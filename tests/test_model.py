@@ -19,6 +19,30 @@ class StockTests(unittest.TestCase):
         with self.assertRaises(UnknownItem):
             Stock().remove("NOPE", 1)
 
+    def test_bad_quantities_refused(self):
+        for bad in (0, -1, 2.0, 1.5, True, False, "3", None):
+            with self.subTest(bad=bad):
+                stock = Stock([Item("A-1", "Anvil", 5)])
+                with self.assertRaises(ValueError):
+                    stock.add("A-1", "Anvil", bad)
+                with self.assertRaises(ValueError):
+                    stock.remove("A-1", bad)
+                with self.assertRaises(ValueError):
+                    stock.add("B-2", "Bolt", bad)
+                self.assertNotIn("B-2", stock)
+                self.assertEqual(stock.get("A-1").quantity, 5)
+
+    def test_remove_more_than_there_is(self):
+        stock = Stock([Item("A-1", "Anvil", 5)])
+        with self.assertRaises(InsufficientStock):
+            stock.remove("A-1", 6)
+        self.assertEqual(stock.get("A-1").quantity, 5)
+
+    def test_remove_everything_keeps_item(self):
+        stock = Stock([Item("A-1", "Anvil", 5)])
+        self.assertEqual(stock.remove("A-1", 5).quantity, 0)
+        self.assertIn("A-1", stock)
+
     def test_items_are_ordered_by_sku(self):
         stock = Stock([Item("B", "b", 1), Item("A", "a", 1)])
         self.assertEqual([item.sku for item in stock.items()], ["A", "B"])
