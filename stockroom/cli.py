@@ -26,9 +26,10 @@ def parser():
 
 
 def protect_quantity(argv):
-    """Put "--" before a last word like -1e3, so argparse takes it for the quantity, not an option."""
+    """Put "--" before a last word starting with a dash, like -1e3 or -foo, so argparse takes it for the quantity, not an option."""
     argv = list(sys.argv[1:] if argv is None else argv)
-    if "--" not in argv and argv and re.match(r"-\.?\d", argv[-1]) and ("add" in argv or "remove" in argv):
+    if "--" not in argv and argv and re.match(r"-.", argv[-1]) \
+            and argv[-2:-1] != ["--file"] and ("add" in argv or "remove" in argv):
         argv.insert(len(argv) - 1, "--")
     return argv
 
