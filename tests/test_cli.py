@@ -28,7 +28,11 @@ class CliTests(unittest.TestCase):
         with open(self.file, "rb") as f:
             before = f.read()
         for argv in (("add", "A-1", "Anvil", "0"), ("add", "B-1", "Bolt", "-2"),
-                     ("remove", "A-1", "6"), ("remove", "A-1", "-1")):
+                     ("remove", "A-1", "6"), ("remove", "A-1", "-1"),
+                     ("add", "A-1", "Anvil", "2.0"), ("add", "B-1", "Bolt", "1.5"),
+                     ("add", "B-1", "Bolt", "abc"), ("add", "B-1", "Bolt", ""),
+                     ("remove", "A-1", "2.0"), ("remove", "A-1", "1.5"),
+                     ("remove", "A-1", "abc"), ("remove", "A-1", "True")):
             code, out, err = self.run_cli(*argv)
             self.assertEqual(code, 1)
             self.assertTrue(err.startswith("stockroom: "), err)
