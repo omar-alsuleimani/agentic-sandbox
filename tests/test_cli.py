@@ -38,6 +38,18 @@ class CliTests(unittest.TestCase):
         with unittest.mock.patch("sys.stderr", io.StringIO()):
             self.assertEqual(self.run_cli("frobnicate")[0], 2)
 
+    def test_report_low(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-2", "Bolt", "40")
+        self.assertEqual(self.run_cli("report", "--low", "5"),
+                         (0, "SKU       QTY  NAME\nA-1         5  Anvil\nTOTAL       5  1 of 2 item(s)\n", ""))
+        self.assertEqual(self.run_cli("report", "--low", "0")[0], 0)
+
+    def test_report_low_must_be_a_whole_number(self):
+        for bad in ("-1", "x", "1.5", ""):
+            with unittest.mock.patch("sys.stderr", io.StringIO()):
+                self.assertEqual(self.run_cli("report", "--low", bad)[0], 2, bad)
+
 
 if __name__ == "__main__":
     unittest.main()

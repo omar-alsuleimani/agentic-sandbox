@@ -13,10 +13,11 @@ Exit status: 0 when the command was done, 1 when it failed (the reason is printe
 | `add SKU NAME QUANTITY` | Adds a quantity of an item. A new SKU creates the item; a known SKU keeps its name. |
 | `list` | Prints every item as SKU, quantity and name, separated by tabs, ordered by SKU. |
 | `remove SKU QUANTITY` | Takes a quantity of an item out of stock. |
-| `report` | Prints the stock report: one line per item, then a total line. |
+| `report [--low N]` | Prints the stock report: one line per item, then a total line. |
 
 ## Options
 
 | Command | Option | What it does |
 | --- | --- | --- |
 | every command | `--file FILE` | The stock file to read and write. |
+| `report` | `--low N` | Lists only the items with a quantity of `N` or less, where `N` is a whole number, zero or more (anything else is exit status 2). The total line then reads `<listed> of <all> item(s)` and sums the listed items only. |
