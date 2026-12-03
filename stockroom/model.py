@@ -24,15 +24,48 @@ def _fold(text):
     return unicodedata.normalize("NFD", nfd.casefold())
 
 
+def _clusters(text):
+    """A folded text as (base, marks) pairs: a character and the combining marks that follow it."""
+    clusters = []
+    for char in text:
+        if clusters and unicodedata.combining(char):
+            clusters[-1][1].append(char)
+        else:
+            clusters.append((char, []))
+    if text and unicodedata.combining(text[0]):
+        clusters[0] = ("", clusters[0][1])
+    return clusters
+
+
+def _is_subsequence(part, whole):
+    marks = iter(whole)
+    return all(mark in marks for mark in part)
+
+
 def _contains(haystack, needle):
-    """Whether `needle` occurs in `haystack` without ending inside a character's combining marks."""
-    start = haystack.find(needle)
-    while start != -1:
-        end = start + len(needle)
-        if end == len(haystack) or not unicodedata.combining(haystack[end]):
+    """Whether the folded `needle` occurs in the folded `haystack`.
+
+    Canonical reordering of combining marks can put marks between those of the needle,
+    so the first and last characters of the needle match on the marks they carry, not on
+    the whole run of marks in the haystack.
+    """
+    hay, pat = _clusters(haystack), _clusters(needle)
+    for start in range(len(hay) - len(pat) + 1):
+        window = hay[start:start + len(pat)]
+        if all(_cluster_matches(h, p, first=i == 0, last=i == len(pat) - 1)
+               for i, (h, p) in enumerate(zip(window, pat))):
             return True
-        start = haystack.find(needle, start + 1)
     return False
+
+
+def _cluster_matches(hay, pat, first, last):
+    if pat[0] and hay[0] != pat[0]:
+        return False
+    if last:
+        return _is_subsequence(pat[1], hay[1])
+    if first and not pat[0]:
+        return hay[1][len(hay[1]) - len(pat[1]):] == pat[1]
+    return hay[1] == pat[1]
 
 
 class Stock:

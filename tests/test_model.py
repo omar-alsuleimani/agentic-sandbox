@@ -43,8 +43,25 @@ class FindTests(unittest.TestCase):
         self.assertEqual(self.names(self.stock("Café"), "café"), ["Café"])
         self.assertEqual(self.names(self.stock("Café"), "café"), ["Café"])
 
-    def test_base_letter_does_not_match_accented(self):
-        self.assertEqual(self.names(self.stock("Café"), "cafe"), [])
+    def test_match_may_end_before_combining_marks(self):
+        for name, text in [
+            ("café", "cafe"),
+            ("áb", "a"),
+            ("ȩ́", "é"),
+            ("x́̀", "x́"),
+            ("Café", "cafe"),
+            ("Ǻngstr", "a"),
+        ]:
+            with self.subTest(name=name, text=text):
+                self.assertEqual(self.names(self.stock(name), text), [name])
+
+    def test_marks_must_still_be_carried(self):
+        for name, text in [("ȩ", "é"), ("áb", "ab"), ("xe", "é")]:
+            with self.subTest(name=name, text=text):
+                self.assertEqual(self.names(self.stock(name), text), [])
+
+    def test_match_may_start_at_a_combining_mark(self):
+        self.assertEqual(self.names(self.stock("áb"), "́b"), ["áb"])
 
     def test_strips_white_space(self):
         self.assertEqual(self.names(self.stock("Anvil"), "  nvi\t"), ["Anvil"])
