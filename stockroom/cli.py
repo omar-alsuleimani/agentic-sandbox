@@ -14,11 +14,11 @@ def parser():
     top.add_argument("--file", default="stock.json", help="the stock file (default: stock.json)")
     commands = top.add_subparsers(dest="command", required=True, metavar="COMMAND")
     # Subcommands take no options, so a leading "-" belongs to a word (a quantity like -1e1), not a flag.
-    add = commands.add_parser("add", prefix_chars=NO_FLAGS, help="add a quantity of an item, creating the item if needed")
+    add = commands.add_parser("add", prefix_chars=NO_FLAGS, add_help=False, help="add a quantity of an item, creating the item if needed")
     add.add_argument("sku")
     add.add_argument("name")
     add.add_argument("quantity")
-    remove = commands.add_parser("remove", prefix_chars=NO_FLAGS, help="take a quantity of an item out of stock")
+    remove = commands.add_parser("remove", prefix_chars=NO_FLAGS, add_help=False, help="take a quantity of an item out of stock")
     remove.add_argument("sku")
     remove.add_argument("quantity")
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
