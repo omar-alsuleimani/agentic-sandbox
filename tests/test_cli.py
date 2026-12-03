@@ -49,6 +49,32 @@ class CliTests(unittest.TestCase):
                 with open(self.file, "rb") as stream:
                     self.assertEqual(stream.read(), before)
 
+    def test_rename(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-1", "Bolt", "2")
+        self.assertEqual(self.run_cli("rename", "A-1", "C-1"), (0, "", ""))
+        self.assertEqual(self.run_cli("list"), (0, "B-1\t2\tBolt\nC-1\t5\tAnvil\n", ""))
+        self.assertEqual(self.run_cli("rename", "C-1", "C-1")[0], 0)
+
+    def test_rename_unknown_item(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        code, out, err = self.run_cli("rename", "NOPE", "X")
+        self.assertEqual((code, out, err), (1, "", "stockroom: no item with SKU NOPE\n"))
+
+    def test_refused_renames_fail_and_leave_the_file_untouched(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-1", "Bolt", "2")
+        with open(self.file, "rb") as stream:
+            before = stream.read()
+        for argv in (("rename", "A-1", "B-1"), ("rename", "A-1", ""), ("rename", "A-1", "   "),
+                     ("rename", "NOPE", "X")):
+            with self.subTest(argv=argv):
+                code, out, err = self.run_cli(*argv)
+                self.assertEqual((code, out), (1, ""))
+                self.assertTrue(err.startswith("stockroom: "))
+                with open(self.file, "rb") as stream:
+                    self.assertEqual(stream.read(), before)
+
     def test_a_command_line_that_is_not_understood(self):
         with unittest.mock.patch("sys.stderr", io.StringIO()):
             self.assertEqual(self.run_cli("frobnicate")[0], 2)

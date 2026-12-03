@@ -18,6 +18,33 @@ class StockTests(unittest.TestCase):
         with self.assertRaises(UnknownItem):
             Stock().remove("NOPE", 1)
 
+    def test_rename_keeps_name_and_quantity_and_reorders(self):
+        stock = Stock([Item("A", "a", 3), Item("B", "b", 1)])
+        item = stock.rename("A", "C")
+        self.assertEqual(item, Item("C", "a", 3))
+        self.assertIs(stock.get("C"), item)
+        self.assertNotIn("A", stock)
+        self.assertEqual([i.sku for i in stock.items()], ["B", "C"])
+
+    def test_rename_unknown_item(self):
+        stock = Stock([Item("A", "a", 3)])
+        with self.assertRaises(UnknownItem):
+            stock.rename("NOPE", "X")
+        self.assertEqual(stock.items(), [Item("A", "a", 3)])
+
+    def test_rename_refused_changes_nothing(self):
+        for new in ("B", "", "  ", "\t\n", None):
+            with self.subTest(new=new):
+                stock = Stock([Item("A", "a", 3), Item("B", "b", 1)])
+                with self.assertRaises(ValueError):
+                    stock.rename("A", new)
+                self.assertEqual(stock.items(), [Item("A", "a", 3), Item("B", "b", 1)])
+
+    def test_rename_to_its_own_sku_is_allowed(self):
+        stock = Stock([Item("A", "a", 3)])
+        self.assertEqual(stock.rename("A", "A"), Item("A", "a", 3))
+        self.assertEqual(stock.items(), [Item("A", "a", 3)])
+
     def test_items_are_ordered_by_sku(self):
         stock = Stock([Item("B", "b", 1), Item("A", "a", 1)])
         self.assertEqual([item.sku for item in stock.items()], ["A", "B"])

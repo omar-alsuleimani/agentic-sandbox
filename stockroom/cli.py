@@ -27,6 +27,9 @@ def parser():
     remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
     remove.add_argument("sku")
     remove.add_argument("quantity", type=quantity)
+    rename = commands.add_parser("rename", help="give an item a new SKU")
+    rename.add_argument("old")
+    rename.add_argument("new")
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
     commands.add_parser("report", help="print the stock report")
     return top
@@ -46,6 +49,9 @@ def main(argv=None, out=None, err=None):
             store.save(stock, args.file)
         elif args.command == "remove":
             stock.remove(args.sku, args.quantity)
+            store.save(stock, args.file)
+        elif args.command == "rename":
+            stock.rename(args.old, args.new)
             store.save(stock, args.file)
         elif args.command == "list":
             for item in stock.items():
