@@ -25,7 +25,8 @@ def save(stock, path):
     """Write `stock` to the file at `path`."""
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
-    directory, name = os.path.split(os.path.abspath(path))
+    path = os.path.realpath(path)  # a symbolic link is followed, so its target is replaced and the link kept
+    directory, name = os.path.split(path)
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except FileNotFoundError:
@@ -39,7 +40,12 @@ def save(stock, path):
         except FileExistsError:
             continue
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        try:
+            stream = os.fdopen(fd, "w", encoding="utf-8")
+        except BaseException:
+            os.close(fd)
+            raise
+        with stream:
             if mode is not None:
                 os.fchmod(stream.fileno(), mode)
             json.dump(data, stream, indent=2, ensure_ascii=False)
