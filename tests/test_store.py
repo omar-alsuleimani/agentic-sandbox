@@ -113,6 +113,19 @@ class StoreTests(unittest.TestCase):
             os.umask(old)
         self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o640)
 
+    def test_long_filename(self):
+        path = os.path.join(self.dir.name, "x" * 250)
+        store.save(Stock([Item("A-1", "Anvil", 5)]), path)
+        store.save(Stock([Item("B-2", "Bolt", 1)]), path)
+        self.assertEqual(store.load(path).items(), [Item("B-2", "Bolt", 1)])
+        self.assertEqual(os.listdir(self.dir.name), ["x" * 250])
+
+    def test_bytes_path(self):
+        path = os.fsencode(self.path)
+        store.save(Stock([Item("A-1", "Anvil", 5)]), path)
+        self.assertEqual(store.load(path).items(), [Item("A-1", "Anvil", 5)])
+        self.assertEqual(os.listdir(self.dir.name), ["stock.json"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -26,14 +26,16 @@ def save(stock, path):
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
     path = os.path.realpath(path)  # a symbolic link is followed, so its target is replaced and the link kept
-    directory, name = os.path.split(path)
+    directory = os.path.dirname(path)
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except FileNotFoundError:
         mode = None
     # O_EXCL with mode 0o666 gives a new file what open(path, "w") would: the umask applies.
     while True:
-        tmp = os.path.join(directory, f".{name}.{secrets.token_hex(6)}.tmp")
+        # a short fixed-length name, so a long stock filename cannot overflow the component limit
+        tmp_name = f".stockroom-{secrets.token_hex(6)}.tmp"
+        tmp = os.path.join(directory, os.fsencode(tmp_name) if isinstance(path, bytes) else tmp_name)
         try:
             fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
             break
