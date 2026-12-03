@@ -31,8 +31,22 @@ class CliTests(unittest.TestCase):
         self.assertIn("1 of 2 item(s)", out)
         self.assertNotIn("Anvil", out)
 
+    def test_report_low_zero(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-1", "Bolt", "2")
+        self.run_cli("remove", "B-1", "2")
+        code, out, _ = self.run_cli("report", "--low", "0")
+        self.assertEqual(code, 0)
+        self.assertIn("B-1", out)
+        self.assertNotIn("Anvil", out)
+        self.assertIn("1 of 2 item(s)", out)
+
+    def test_report_low_accepts_plain_digits(self):
+        for good in ("0", "00", "10", "007"):
+            self.assertEqual(self.run_cli("report", "--low", good)[0], 0)
+
     def test_report_low_invalid(self):
-        for bad in ("-1", "x", "1.5"):
+        for bad in ("-1", "x", "1.5", "1_0", "+5", " 5", "5 ", "5\n", "1e2", "٣", ""):
             self.assertEqual(self.run_cli("report", "--low", bad)[0], 2)
 
     def test_report(self):
