@@ -22,14 +22,15 @@ def load(path):
 
 
 def save(stock, path):
-    """Write `stock` to the file at `path`."""
+    """Write `stock` to the file at `path`, or at the file a symbolic link at `path` leads to."""
+    path = os.path.realpath(path)
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except FileNotFoundError:
         mode = None
-    directory = os.path.dirname(os.path.abspath(path))
+    directory = os.path.dirname(path)
     while True:
         tmp = os.path.join(directory, f".{os.path.basename(path)}.{secrets.token_hex(6)}.tmp")
         try:

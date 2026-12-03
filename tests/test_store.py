@@ -68,6 +68,93 @@ class StoreTests(unittest.TestCase):
             os.umask(old)
         self.assertEqual(stat.S_IMODE(os.stat(self.path).st_mode), 0o640)
 
+    def _saved_content(self, path):
+        store.save(Stock([Item("A-1", "Anvil", 5)]), path)
+
+    def test_save_through_symlink_updates_target(self):
+        other = os.path.join(self.dir.name, "other")
+        os.mkdir(other)
+        target = os.path.join(other, "real.json")
+        store.save(Stock(), target)
+        os.chmod(target, 0o640)
+        link = os.path.join(self.dir.name, "link.json")
+        os.symlink(target, link)
+        self._saved_content(link)
+        self.assertTrue(os.path.islink(link))
+        self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
+        self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), 0o640)
+        self.assertEqual(os.listdir(other), ["real.json"])
+
+    def test_save_through_chain_of_relative_symlinks(self):
+        os.mkdir(os.path.join(self.dir.name, "a"))
+        os.mkdir(os.path.join(self.dir.name, "b"))
+        target = os.path.join(self.dir.name, "b", "real.json")
+        store.save(Stock(), target)
+        inner = os.path.join(self.dir.name, "a", "l1")
+        os.symlink(os.path.join("..", "b", "real.json"), inner)
+        os.symlink(os.path.join("a", "l1"), self.path)
+        self._saved_content(self.path)
+        self.assertTrue(os.path.islink(self.path))
+        self.assertTrue(os.path.islink(inner))
+        self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
+
+    def test_save_through_dangling_symlink_creates_target(self):
+        target = os.path.join(self.dir.name, "new.json")
+        os.symlink("new.json", self.path)
+        self._saved_content(self.path)
+        self.assertTrue(os.path.islink(self.path))
+        self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
+
+    def _replace_source_dir(self, path):
+        sources = []
+        real_replace = os.replace
+
+        def replace(src, dst):
+            sources.append(os.path.dirname(os.path.realpath(src)))
+            real_replace(src, dst)
+
+        with mock.patch("os.replace", side_effect=replace):
+            store.save(Stock(), path)
+        return sources
+
+    def test_temporary_file_is_in_the_stock_file_directory(self):
+        sub = os.path.join(self.dir.name, "sub")
+        os.mkdir(sub)
+        other = os.path.join(self.dir.name, "other")
+        os.mkdir(other)
+        os.symlink(os.path.join(other, "real.json"), os.path.join(sub, "link.json"))
+        cases = [(self.path, self.dir.name),
+                 (os.path.join(sub, "stock.json"), sub),
+                 (os.path.join(sub, "link.json"), other)]
+        for path, expected in cases:
+            with self.subTest(path=path):
+                self.assertEqual(self._replace_source_dir(path), [os.path.realpath(expected)])
+        old = os.getcwd()
+        os.chdir(sub)
+        try:
+            self.assertEqual(self._replace_source_dir("rel.json"), [os.path.realpath(sub)])
+        finally:
+            os.chdir(old)
+
+    def test_content_is_flushed_before_fsync(self):
+        for items in ([], [Item("A-1", "Anvil", 5)], [Item(f"S-{n}", "Ü" * 50, n) for n in range(500)]):
+            with self.subTest(items=len(items)):
+                seen = []
+                real_fsync = os.fsync
+
+                def fsync(fd):
+                    for name in os.listdir(self.dir.name):
+                        if name != "stock.json":
+                            with open(os.path.join(self.dir.name, name), encoding="utf-8") as stream:
+                                seen.append(stream.read())
+                    real_fsync(fd)
+
+                with mock.patch("os.fsync", side_effect=fsync):
+                    store.save(Stock(items), self.path)
+                with open(self.path, encoding="utf-8") as stream:
+                    final = stream.read()
+                self.assertEqual(seen, [final])
+
 
 if __name__ == "__main__":
     unittest.main()
