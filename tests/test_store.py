@@ -39,13 +39,80 @@ class StoreTests(unittest.TestCase):
                     self.assertEqual(stream.read(), before)
                 self.assertEqual(os.listdir(self.dir.name), ["stock.json"])
 
-    def test_save_fsyncs_before_replace(self):
+    def test_save_fsyncs_complete_temp_file_in_same_directory_before_replace(self):
         calls = []
         real_fsync, real_replace = os.fsync, os.replace
-        with mock.patch("os.fsync", side_effect=lambda fd: (calls.append("fsync"), real_fsync(fd))), \
-                mock.patch("os.replace", side_effect=lambda a, b: (calls.append("replace"), real_replace(a, b))):
-            store.save(Stock(), self.path)
-        self.assertEqual(calls, ["fsync", "replace"])
+
+        def fsync(fd):
+            names = [n for n in os.listdir(self.dir.name) if n != "stock.json"]
+            self.assertEqual(len(names), 1)
+            with open(os.path.join(self.dir.name, names[0]), "rb") as stream:
+                calls.append(("fsync", stream.read()))
+            real_fsync(fd)
+
+        def replace(src, dst):
+            calls.append(("replace", os.path.dirname(os.path.abspath(src))))
+            real_replace(src, dst)
+
+        with mock.patch("os.fsync", side_effect=fsync), mock.patch("os.replace", side_effect=replace):
+            store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        self.assertEqual([c[0] for c in calls], ["fsync", "replace"])
+        with open(self.path, "rb") as stream:
+            self.assertEqual(calls[0][1], stream.read())
+        self.assertEqual(calls[1][1], os.path.realpath(self.dir.name))
+
+    def test_failure_after_partial_write_keeps_file(self):
+        store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        with open(self.path, "rb") as stream:
+            before = stream.read()
+
+        def partial(data, stream, **kwargs):
+            stream.write('{"version": 1, "it')
+            stream.flush()
+            raise OSError("disk full")
+
+        with mock.patch("json.dump", side_effect=partial):
+            with self.assertRaises(OSError):
+                store.save(Stock([Item("B-2", "Bolt", 9)]), self.path)
+        with open(self.path, "rb") as stream:
+            self.assertEqual(stream.read(), before)
+        self.assertEqual(os.listdir(self.dir.name), ["stock.json"])
+
+    def test_temp_file_is_private_while_written(self):
+        store.save(Stock(), self.path)
+        os.chmod(self.path, 0o600)
+        modes = []
+        real_fchmod = os.fchmod
+        old = os.umask(0o022)
+        try:
+            with mock.patch("os.fchmod", side_effect=lambda fd, m: (modes.append(os.fstat(fd).st_mode & 0o077),
+                                                                    real_fchmod(fd, m))):
+                store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        finally:
+            os.umask(old)
+        self.assertEqual(modes, [0])
+
+    def test_long_stock_filename(self):
+        path = os.path.join(self.dir.name, "x" * 255)
+        store.save(Stock(), path)
+        self.assertEqual(len(store.load(path)), 0)
+
+    def test_fdopen_failure_closes_descriptor(self):
+        opened = []
+        real_open = os.open
+
+        def tracking_open(*args, **kwargs):
+            fd = real_open(*args, **kwargs)
+            opened.append(fd)
+            return fd
+
+        with mock.patch("os.open", side_effect=tracking_open), \
+                mock.patch("os.fdopen", side_effect=OSError("boom")):
+            with self.assertRaises(OSError):
+                store.save(Stock(), self.path)
+        with self.assertRaises(OSError):
+            os.fstat(opened[0])
+        self.assertEqual(os.listdir(self.dir.name), [])
 
     def test_existing_permissions_are_kept(self):
         for mode in (0o600, 0o640):
