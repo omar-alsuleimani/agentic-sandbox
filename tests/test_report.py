@@ -14,6 +14,17 @@ class ReportTests(unittest.TestCase):
     def test_empty_stock(self):
         self.assertEqual(report.render(Stock()), "SKU       QTY  NAME\nTOTAL       0  0 item(s)\n")
 
+    def test_low(self):
+        stock = Stock([Item("LONG-SKU", "Long", 9), Item("B", "Bolt", 2), Item("A", "Anvil", 1), Item("C", "Cog", 3)])
+        self.assertEqual(report.render(stock, low=2), "SKU       QTY  NAME\n"
+                                                      "A           1  Anvil\n"
+                                                      "B           2  Bolt\n"
+                                                      "TOTAL       3  2 of 4 item(s)\n")
+
+    def test_low_none_listed(self):
+        self.assertEqual(report.render(Stock([Item("A", "Anvil", 5)]), low=0),
+                         "SKU       QTY  NAME\nTOTAL       0  0 of 1 item(s)\n")
+
 
 if __name__ == "__main__":
     unittest.main()
