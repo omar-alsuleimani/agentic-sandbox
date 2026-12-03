@@ -45,6 +45,59 @@ class StoreTests(unittest.TestCase):
             store.save(Stock(), self.path)
         self.assertEqual(calls, ["fsync", "replace"])
 
+    def test_content_is_flushed_when_fsynced_and_temp_is_beside_stock_file(self):
+        seen = {}
+        real_fsync, real_replace = os.fsync, os.replace
+
+        def fsync(fd):
+            # Read through another descriptor: only flushed bytes are visible.
+            for name in os.listdir(self.dir.name):
+                with open(os.path.join(self.dir.name, name), "rb") as stream:
+                    seen.setdefault("content", stream.read())
+            real_fsync(fd)
+
+        def replace(src, dst):
+            seen["src"], seen["dst"] = src, dst
+            real_replace(src, dst)
+
+        with mock.patch("os.fsync", side_effect=fsync), mock.patch("os.replace", side_effect=replace):
+            store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        self.assertIn(b'"A-1"', seen["content"])
+        self.assertEqual(os.path.dirname(seen["src"]), os.path.realpath(self.dir.name))
+        self.assertEqual(seen["dst"], os.path.realpath(self.path))
+        self.assertNotEqual(seen["src"], seen["dst"])
+
+    def test_long_file_names_can_be_saved(self):
+        for length in (100, 240, 250, 255):
+            with self.subTest(length=length):
+                path = os.path.join(self.dir.name, "s" * (length - 5) + ".json")
+                store.save(Stock([Item("A-1", "Anvil", 5)]), path)
+                self.assertEqual(len(store.load(path)), 1)
+        path = os.path.join(self.dir.name, "ü" * 127 + ".json"[:0])  # 254 bytes
+        store.save(Stock(), path)
+        self.assertTrue(os.path.exists(path))
+
+    def test_saving_through_symlinks_updates_the_target(self):
+        sub = os.path.join(self.dir.name, "sub")
+        os.mkdir(sub)
+        cases = {}
+        real = os.path.join(sub, "real.json")
+        store.save(Stock([Item("O-1", "Old", 1)]), real)
+        cases["existing"] = (os.path.join(self.dir.name, "l1.json"), real)
+        cases["dangling"] = (os.path.join(self.dir.name, "l2.json"), os.path.join(sub, "new.json"))
+        cases["relative chain"] = (os.path.join(self.dir.name, "l3.json"), None)
+        os.symlink(real, cases["existing"][0])
+        os.symlink(cases["dangling"][1], cases["dangling"][0])
+        os.symlink(os.path.join("sub", "l4.json"), cases["relative chain"][0])
+        os.symlink("new2.json", os.path.join(sub, "l4.json"))
+        cases["relative chain"] = (cases["relative chain"][0], os.path.join(sub, "new2.json"))
+        for name, (link, target) in cases.items():
+            with self.subTest(name):
+                store.save(Stock([Item("A-1", "Anvil", 5)]), link)
+                self.assertTrue(os.path.islink(link))
+                self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
+        self.assertEqual(sorted(n for n in os.listdir(sub) if n.endswith(".tmp")), [])
+
     def test_existing_permissions_are_kept(self):
         for mode in (0o600, 0o640):
             with self.subTest(mode=mode):

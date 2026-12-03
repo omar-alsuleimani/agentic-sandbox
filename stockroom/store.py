@@ -26,13 +26,15 @@ def save(stock, path):
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-    directory = os.path.dirname(os.path.abspath(path))
+    # Save through symbolic links, as open(path, "w") does: the target is what gets replaced.
+    path = os.path.realpath(path)
+    directory = os.path.dirname(path)
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except FileNotFoundError:
         mode = None
     while True:
-        temp = os.path.join(directory, f".{os.path.basename(path)}.{secrets.token_hex(6)}.tmp")
+        temp = os.path.join(directory, f".stock-{secrets.token_hex(6)}.tmp")
         try:
             # 0o666 lets the umask apply, as a plain open(path, "w") would.
             fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
