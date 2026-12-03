@@ -20,3 +20,4 @@ Exit status: 0 when the command was done, 1 when it failed (the reason is printe
 | Command | Option | What it does |
 | --- | --- | --- |
 | every command | `--file FILE` | The stock file to read and write. |
+| `report` | `--format FORMAT` | `text` (the default) prints the aligned table with a total line. `csv` prints the header `sku,quantity,name` and one row per item ordered by SKU, with no total, quoted as Python's `csv` module quotes by default, every row ending in a line feed. Any other format is a usage error (status 2). |

@@ -1,3 +1,4 @@
+import contextlib
 import io
 import os
 import tempfile
@@ -28,6 +29,13 @@ class CliTests(unittest.TestCase):
         code, out, _ = self.run_cli("report")
         self.assertEqual(code, 0)
         self.assertIn("TOTAL", out)
+
+    def test_report_formats(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.assertEqual(self.run_cli("report", "--format", "csv"), (0, "sku,quantity,name\nA-1,5,Anvil\n", ""))
+        self.assertEqual(self.run_cli("report", "--format", "text"), self.run_cli("report"))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.run_cli("report", "--format", "xml")[0], 2)
 
     def test_unknown_item_fails_with_a_message(self):
         code, out, err = self.run_cli("remove", "NOPE", "1")
