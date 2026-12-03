@@ -1,5 +1,6 @@
 """The command line: python3 -m stockroom --file FILE COMMAND ..."""
 import argparse
+import re
 import sys
 
 from . import report, store
@@ -24,11 +25,19 @@ def parser():
     return top
 
 
+def protect_quantity(argv):
+    """Put "--" before a last word like -1e3, so argparse takes it for the quantity, not an option."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--" not in argv and argv and re.match(r"-\.?\d", argv[-1]) and ("add" in argv or "remove" in argv):
+        argv.insert(len(argv) - 1, "--")
+    return argv
+
+
 def main(argv=None, out=None, err=None):
     """Run one command. Returns the exit status: 0 done, 1 the command failed, 2 it was not understood."""
     out, err = out or sys.stdout, err or sys.stderr
     try:
-        args = parser().parse_args(argv)
+        args = parser().parse_args(protect_quantity(argv))
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else USAGE
     stock = store.load(args.file)
