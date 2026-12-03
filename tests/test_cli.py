@@ -23,6 +23,19 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("remove", "A-1", "2")[0], 0)
         self.assertEqual(self.run_cli("list"), (0, "A-1\t3\tAnvil\n", ""))
 
+    def test_refused_quantities_leave_file_untouched(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        with open(self.file, "rb") as f:
+            before = f.read()
+        for argv in (("add", "A-1", "Anvil", "0"), ("add", "B-2", "Bolt", "-3"),
+                     ("remove", "A-1", "0"), ("remove", "A-1", "-1"), ("remove", "A-1", "6")):
+            with self.subTest(argv=argv):
+                code, out, err = self.run_cli(*argv)
+                self.assertEqual(code, 1)
+                self.assertTrue(err.startswith("stockroom: "))
+                with open(self.file, "rb") as f:
+                    self.assertEqual(f.read(), before)
+
     def test_report(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         code, out, _ = self.run_cli("report")

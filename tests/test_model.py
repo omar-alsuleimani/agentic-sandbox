@@ -1,6 +1,7 @@
 import unittest
 
 from stockroom import Item, Stock, UnknownItem
+from stockroom.model import InsufficientStock
 
 
 class StockTests(unittest.TestCase):
