@@ -36,6 +36,12 @@ class StockTests(unittest.TestCase):
         self.assertEqual(stock.rename("A", "A"), Item("A", "a", 1))
         self.assertEqual(len(stock), 1)
 
+    def test_rename_to_same_sku_even_if_blank(self):
+        for sku in ("", " ", "\t"):
+            stock = Stock([Item(sku, "a", 1), Item("B", "b", 2)])
+            self.assertEqual(stock.rename(sku, sku), Item(sku, "a", 1))
+            self.assertEqual(stock.items(), sorted([Item(sku, "a", 1), Item("B", "b", 2)], key=lambda i: i.sku))
+
     def test_rename_failures_change_nothing(self):
         stock = Stock([Item("A", "a", 1), Item("B", "b", 2)])
         with self.assertRaises(UnknownItem):

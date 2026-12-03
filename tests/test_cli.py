@@ -43,6 +43,17 @@ class CliTests(unittest.TestCase):
         code, _, err = self.run_cli("rename", "NOPE", "X")
         self.assertEqual((code, err), (1, "stockroom: no item with SKU NOPE\n"))
 
+    def test_rename_unknown_leaves_an_existing_file_alone(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        with open(self.file, "rb") as stream:
+            before = stream.read()
+        for old, new in (("NOPE", "X"), ("NOPE", "A-1"), ("NOPE", " "), ("", "X")):
+            code, out, err = self.run_cli("rename", old, new)
+            self.assertEqual((code, out), (1, ""))
+            self.assertEqual(err, f"stockroom: no item with SKU {old}\n")
+            with open(self.file, "rb") as stream:
+                self.assertEqual(stream.read(), before)
+
     def test_rename_failures_leave_the_file_alone(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         self.run_cli("add", "B-1", "Bolt", "1")
