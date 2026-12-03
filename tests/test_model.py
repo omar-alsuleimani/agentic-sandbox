@@ -25,5 +25,31 @@ class StockTests(unittest.TestCase):
         self.assertIn("A", stock)
 
 
+class FindTests(unittest.TestCase):
+    def setUp(self):
+        self.stock = Stock([Item("B-2", "Straße", 1), Item("A-1", "Café table", 1), Item("C-3", "Anvil", 1)])
+
+    def skus(self, text):
+        return [item.sku for item in self.stock.find(text)]
+
+    def test_substring_ordered_by_sku(self):
+        self.assertEqual(self.skus("a"), ["A-1", "B-2", "C-3"])
+
+    def test_case_folds_beyond_ascii(self):
+        self.assertEqual(self.skus("STRASSE"), ["B-2"])
+
+    def test_combining_marks_either_way(self):
+        self.assertEqual(self.skus("café"), ["A-1"])
+        stock = Stock([Item("X", "café", 1)])
+        self.assertEqual(len(stock.find("CAFÉ")), 1)
+        self.assertEqual(self.skus("cafe "), [])
+
+    def test_strips_and_rejects_blank(self):
+        self.assertEqual(self.skus("  anvil\t"), ["C-3"])
+        for blank in ("", "  \t\n"):
+            with self.assertRaises(ValueError):
+                self.stock.find(blank)
+
+
 if __name__ == "__main__":
     unittest.main()
