@@ -1,4 +1,6 @@
 """The stock report."""
+import csv
+import io
 
 
 def render(stock):
@@ -10,3 +12,13 @@ def render(stock):
         lines.append(f"{item.sku:<{width}}  {item.quantity:>6}  {item.name}")
     lines.append(f"{'TOTAL':<{width}}  {sum(item.quantity for item in items):>6}  {len(items)} item(s)")
     return "\n".join(lines) + "\n"
+
+
+def render_csv(stock):
+    """The stock as CSV: a sku,quantity,name header, then one row per item ordered by SKU, each ending in a line feed."""
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(["sku", "quantity", "name"])
+    for item in stock.items():
+        writer.writerow([item.sku, item.quantity, item.name])
+    return buffer.getvalue()

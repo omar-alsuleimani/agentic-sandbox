@@ -20,7 +20,8 @@ def parser():
     remove.add_argument("sku")
     remove.add_argument("quantity", type=int)
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
-    commands.add_parser("report", help="print the stock report")
+    show = commands.add_parser("report", help="print the stock report")
+    show.add_argument("--format", choices=["text", "csv"], default="text", help="text (the default) or csv")
     return top
 
 
@@ -43,7 +44,7 @@ def main(argv=None, out=None, err=None):
             for item in stock.items():
                 out.write(f"{item.sku}\t{item.quantity}\t{item.name}\n")
         elif args.command == "report":
-            out.write(report.render(stock))
+            out.write(report.render_csv(stock) if args.format == "csv" else report.render(stock))
     except UnknownItem as exc:
         err.write(f"stockroom: no item with SKU {exc.args[0]}\n")
         return FAILED
