@@ -47,6 +47,19 @@ class CliTests(unittest.TestCase):
                 with open(self.file, "rb") as stream:
                     self.assertEqual(stream.read(), before)
 
+    def test_quantities_that_are_not_whole_numbers_are_refused(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        with open(self.file, "rb") as stream:
+            before = stream.read()
+        for bad in ("2.0", "1.5", "True", "abc", "", "1e3", "0x10", "1_0", "5 ", "-1.5"):
+            for argv in (("add", "A-1", "Anvil", bad), ("add", "NEW", "New", bad), ("remove", "A-1", bad)):
+                with self.subTest(argv=argv):
+                    code, out, err = self.run_cli(*argv)
+                    self.assertEqual((code, out), (1, ""))
+                    self.assertTrue(err.startswith("stockroom: "))
+                    with open(self.file, "rb") as stream:
+                        self.assertEqual(stream.read(), before)
+
     def test_a_command_line_that_is_not_understood(self):
         with unittest.mock.patch("sys.stderr", io.StringIO()):
             self.assertEqual(self.run_cli("frobnicate")[0], 2)
