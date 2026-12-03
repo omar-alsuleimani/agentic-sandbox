@@ -13,16 +13,17 @@ def parser():
     top = argparse.ArgumentParser(prog="stockroom", description="Keep stock in a JSON file.")
     top.add_argument("--file", default="stock.json", help="the stock file (default: stock.json)")
     commands = top.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    add = commands.add_parser("add", help="add a quantity of an item, creating the item if needed")
+    # no -h on these two: a quantity such as -h is refused by the command itself, not answered with help
+    add = commands.add_parser("add", add_help=False, help="add a quantity of an item, creating the item if needed")
     add.add_argument("sku")
     add.add_argument("name")
     add.add_argument("quantity")
-    remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
+    remove = commands.add_parser("remove", add_help=False, help="take a quantity of an item out of stock")
     remove.add_argument("sku")
     remove.add_argument("quantity")
     for sub in (add, remove):
-        # let a dash-and-digit quantity such as -1e3 through as a positional; the command refuses it itself
-        sub._negative_number_matcher = re.compile(r"^-[\d.]\S*$")
+        # let any dash-prefixed quantity such as -1e3 or -foo through as a positional; the command refuses it itself
+        sub._negative_number_matcher = re.compile(r"^-")
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
     commands.add_parser("report", help="print the stock report")
     return top

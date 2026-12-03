@@ -43,7 +43,10 @@ class CliTests(unittest.TestCase):
                      ("remove", "A-1", "0"), ("remove", "A-1", "2.5"), ("remove", "A-1", "6"),
                      ("add", "A-1", "Anvil", "-1e3"), ("add", "N-1", "New", "-1e3"),
                      ("add", "A-1", "Anvil", "-.5"), ("remove", "A-1", "-1e3"),
-                     ("remove", "A-1", "-1"), ("remove", "A-1", "-0x1")):
+                     ("remove", "A-1", "-1"), ("remove", "A-1", "-0x1"),
+                     ("remove", "A-1", "-foo"), ("remove", "A-1", "-h"), ("remove", "A-1", "--help"),
+                     ("remove", "A-1", "--foo"), ("add", "A-1", "Anvil", "-foo"),
+                     ("add", "N-1", "New", "-h"), ("add", "N-1", "New", "--bar")):
             with self.subTest(argv=argv):
                 code, out, err = self.run_cli(*argv)
                 self.assertEqual((code, out), (1, ""))
