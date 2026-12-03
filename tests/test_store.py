@@ -85,10 +85,6 @@ class StoreTests(unittest.TestCase):
             os.umask(old)
         self.assertEqual(os.stat(self.path).st_mode & 0o777, os.stat(plain).st_mode & 0o777)
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_save_through_a_symlink_updates_the_target(self):
         target_dir = os.path.join(self.dir.name, "real")
         os.mkdir(target_dir)
@@ -104,3 +100,7 @@ if __name__ == "__main__":
         self.assertEqual(os.stat(target).st_mode & 0o777, 0o640)
         self.assertEqual(os.listdir(target_dir), ["stock.json"])
         self.assertEqual(sorted(os.listdir(self.dir.name)), ["real", "stock.json"])
+
+
+if __name__ == "__main__":
+    unittest.main()
