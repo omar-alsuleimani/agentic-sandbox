@@ -51,6 +51,12 @@ class RenameTests(unittest.TestCase):
         self.assertEqual(stock.rename("A", "A").sku, "A")
         self.assertEqual(len(stock), 2)
 
+    def test_rename_an_existing_blank_sku_to_itself_is_allowed(self):
+        stock = Stock([Item(" ", "blank", 1)])
+        self.assertEqual(stock.rename(" ", " ").name, "blank")
+        with self.assertRaises(ValueError):
+            stock.rename(" ", "")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -42,6 +42,16 @@ class CliTests(unittest.TestCase):
         with open(self.file, "rb") as stream:
             self.assertEqual(stream.read(), before)
 
+    def test_rename_to_the_same_sku_leaves_the_file_alone(self):
+        noncanonical = ('{"version":1,"items":[{"sku":"B","name":"Bolt","quantity":1},'
+                        '{"sku":" ","name":"Blank","quantity":2},{"sku":"A","name":"Anvil","quantity":5}]}')
+        for sku in ("A", " "):
+            with open(self.file, "w", encoding="utf-8") as stream:
+                stream.write(noncanonical)
+            self.assertEqual(self.run_cli("rename", sku, sku), (0, "", ""))
+            with open(self.file, encoding="utf-8") as stream:
+                self.assertEqual(stream.read(), noncanonical)
+
     def test_report(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         code, out, _ = self.run_cli("report")
