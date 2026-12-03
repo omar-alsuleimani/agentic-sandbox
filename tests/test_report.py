@@ -34,6 +34,13 @@ class CsvTests(unittest.TestCase):
         self.assertNotIn("\r", text)
         self.assertTrue(text.endswith("\n"))
 
+    def test_carriage_return_in_a_field_round_trips_and_rows_end_in_line_feed(self):
+        stock = Stock([Item("A\r1", "one\rtwo\r\nthree", 1), Item("B-2", "Bolt", 2)])
+        text = report.render_csv(stock)
+        rows = list(csv.reader(io.StringIO(text, newline="")))
+        self.assertEqual(rows[1], ["A\r1", "1", "one\rtwo\r\nthree"])
+        self.assertEqual(text, 'sku,quantity,name\n"A\r1",1,"one\rtwo\r\nthree"\nB-2,2,Bolt\n')
+
 
 if __name__ == "__main__":
     unittest.main()
