@@ -25,5 +25,31 @@ class StockTests(unittest.TestCase):
         self.assertIn("A", stock)
 
 
+class FindTests(unittest.TestCase):
+    def setUp(self):
+        self.stock = Stock([Item("B", "Café table"), Item("A", "Straße sign"), Item("C", "Café mug")])
+
+    def skus(self, text):
+        return [i.sku for i in self.stock.find(text)]
+
+    def test_ordered_by_sku(self):
+        self.assertEqual(self.skus("a"), ["A", "B", "C"])
+
+    def test_case_folded_beyond_ascii(self):
+        self.assertEqual(self.skus("STRASSE"), ["A"])
+
+    def test_composition_ignored(self):
+        self.assertEqual(self.skus("café"), ["B", "C"])
+        self.assertEqual(self.skus("CAFÉ"), ["B", "C"])
+
+    def test_outer_white_space_ignored(self):
+        self.assertEqual(self.skus("  sign\n"), ["A"])
+
+    def test_blank_raises(self):
+        for text in ("", "  \t\n"):
+            with self.assertRaises(ValueError):
+                self.stock.find(text)
+
+
 if __name__ == "__main__":
     unittest.main()
