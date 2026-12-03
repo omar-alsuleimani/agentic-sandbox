@@ -29,6 +29,16 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("TOTAL", out)
 
+    def test_report_formats(self):
+        self.run_cli("add", "A-1", "Anvil, big", "5")
+        self.assertEqual(self.run_cli("report", "--format", "csv"),
+                         (0, 'sku,quantity,name\nA-1,5,"Anvil, big"\n', ""))
+        self.assertEqual(self.run_cli("report", "--format", "text"), self.run_cli("report"))
+
+    def test_report_with_another_format_is_a_usage_error(self):
+        with unittest.mock.patch("sys.stderr", io.StringIO()):
+            self.assertEqual(self.run_cli("report", "--format", "xml")[0], 2)
+
     def test_unknown_item_fails_with_a_message(self):
         code, out, err = self.run_cli("remove", "NOPE", "1")
         self.assertEqual((code, out), (1, ""))
