@@ -23,6 +23,18 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("remove", "A-1", "2")[0], 0)
         self.assertEqual(self.run_cli("list"), (0, "A-1\t3\tAnvil\n", ""))
 
+    def test_report_csv(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.assertEqual(self.run_cli("report", "--format", "csv"), (0, "sku,quantity,name\nA-1,5,Anvil\n", ""))
+
+    def test_report_text_is_default(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.assertEqual(self.run_cli("report", "--format", "text"), self.run_cli("report"))
+
+    def test_report_unknown_format(self):
+        with unittest.mock.patch("sys.stderr", io.StringIO()):
+            self.assertEqual(self.run_cli("report", "--format", "xml")[0], 2)
+
     def test_report(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         code, out, _ = self.run_cli("report")
