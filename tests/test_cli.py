@@ -23,6 +23,19 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("remove", "A-1", "2")[0], 0)
         self.assertEqual(self.run_cli("list"), (0, "A-1\t3\tAnvil\n", ""))
 
+    def test_report_low(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-1", "Bolt", "2")
+        code, out, _ = self.run_cli("report", "--low", "2")
+        self.assertEqual(code, 0)
+        self.assertTrue(out.endswith("TOTAL       2  1 of 2 item(s)\n"))
+        self.assertEqual(self.run_cli("report", "--low", "0")[0], 0)
+
+    def test_report_low_rejects_bad_numbers(self):
+        for bad in ("-1", "x", "1.5", ""):
+            with unittest.mock.patch("sys.stderr", io.StringIO()):
+                self.assertEqual(self.run_cli("report", "--low", bad)[0], 2, bad)
+
     def test_report(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         code, out, _ = self.run_cli("report")
