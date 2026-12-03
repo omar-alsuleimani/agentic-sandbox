@@ -33,7 +33,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("1 of 2 item(s)", out)
 
     def test_report_low_invalid(self):
-        for bad in ("-1", "x", "1.5"):
+        for bad in ("-1", "x", "1.5", "1_0", " 1", "+1", ""):
             with unittest.mock.patch("sys.stderr", io.StringIO()):
                 self.assertEqual(self.run_cli("report", "--low", bad)[0], 2)
 
