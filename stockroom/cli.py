@@ -32,11 +32,21 @@ def whole(text):
         return text
 
 
+def quantity_last(argv):
+    """`argv` with `--` before a final quantity that starts with `-`, so it is never taken for an option."""
+    argv = list(argv)
+    commands = [i for i, word in enumerate(argv) if word in ("add", "remove")]
+    if commands and len(argv) - commands[0] == (4 if argv[commands[0]] == "add" else 3):
+        if argv[-1].startswith("-") and argv[-1] not in ("-h", "--help") and "--" not in argv:
+            argv.insert(len(argv) - 1, "--")
+    return argv
+
+
 def main(argv=None, out=None, err=None):
     """Run one command. Returns the exit status: 0 done, 1 the command failed, 2 it was not understood."""
     out, err = out or sys.stdout, err or sys.stderr
     try:
-        args = parser().parse_args(argv)
+        args = parser().parse_args(quantity_last(sys.argv[1:] if argv is None else argv))
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else USAGE
     stock = store.load(args.file)
