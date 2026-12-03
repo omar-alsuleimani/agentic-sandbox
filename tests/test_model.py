@@ -30,7 +30,7 @@ class StockTests(unittest.TestCase):
         self.assertEqual(len(self.named("Cafe\u0301").find("caf\u00e9")), 1)
 
     def test_find_base_letter_does_not_match_accented(self):
-        self.assertEqual(len(self.named("Cafe\u0301").find("caf\u00e9")), 1)
+        self.assertEqual(self.named("Caf\u00e9", "Cafe\u0301").find("cafe"), [])
 
     def test_find_ignores_surrounding_whitespace(self):
         self.assertEqual(len(self.named("Anvil").find("  anvil\t")), 1)
