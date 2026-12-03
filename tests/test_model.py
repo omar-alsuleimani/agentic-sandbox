@@ -24,6 +24,18 @@ class StockTests(unittest.TestCase):
         self.assertEqual(len(stock), 2)
         self.assertIn("A", stock)
 
+    def test_find(self):
+        stock = Stock([Item("B", "Straße"), Item("C", "café chair"), Item("A", "Café table")])
+        self.assertEqual([i.sku for i in stock.find("STRASSE")], ["B"])
+        self.assertEqual([i.sku for i in stock.find("café")], ["A", "C"])
+        self.assertEqual([i.sku for i in stock.find("  CAFÉ ")], ["A", "C"])
+        self.assertEqual(stock.find("zzz"), [])
+
+    def test_find_blank(self):
+        for text in ("", "  \t"):
+            with self.assertRaises(ValueError):
+                Stock().find(text)
+
 
 if __name__ == "__main__":
     unittest.main()

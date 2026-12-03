@@ -1,5 +1,12 @@
 """Items and the stock that holds them."""
+import unicodedata
 from dataclasses import dataclass
+
+
+def _fold(text):
+    """`text` in a form that compares equal regardless of case and of how marks are composed."""
+    normalize = unicodedata.normalize
+    return normalize("NFD", normalize("NFD", text).casefold())
 
 
 class UnknownItem(KeyError):
@@ -34,6 +41,13 @@ class Stock:
     def items(self):
         """Every item, ordered by SKU."""
         return [self._items[sku] for sku in sorted(self._items)]
+
+    def find(self, text):
+        """The items whose name contains `text`, ignoring case, composition and surrounding white space, ordered by SKU."""
+        needle = _fold(text.strip())
+        if not needle:
+            raise ValueError("nothing to search for")
+        return [item for item in self.items() if needle in _fold(item.name)]
 
     def get(self, sku):
         try:
