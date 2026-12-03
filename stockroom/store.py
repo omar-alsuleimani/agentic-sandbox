@@ -1,4 +1,5 @@
 """Reading and writing a stock file."""
+import errno
 import json
 import os
 import secrets
@@ -21,14 +22,27 @@ def load(path):
     return Stock(Item(row["sku"], row["name"], row["quantity"]) for row in data["items"])
 
 
+def _follow_links(path):
+    """`path` with a symbolic link at its end replaced by what it points to.
+
+    Saving through a link updates its target, as open(path, "w") does. Only the
+    last component is resolved here; the operating system resolves the rest, so
+    invalid components (even before a "..") still raise as they always did.
+    """
+    for _ in range(40):
+        if not os.path.islink(path):
+            return path
+        path = os.path.join(os.path.dirname(path), os.readlink(path))
+    raise OSError(errno.ELOOP, os.strerror(errno.ELOOP), path)
+
+
 def save(stock, path):
     """Write `stock` to the file at `path`."""
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
     text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-    # Save through symbolic links, as open(path, "w") does: the target is what gets replaced.
-    path = os.path.realpath(path)
-    directory = os.path.dirname(path)
+    path = _follow_links(path)
+    directory = os.path.dirname(path) or "."
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except FileNotFoundError:

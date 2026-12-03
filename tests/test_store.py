@@ -63,8 +63,8 @@ class StoreTests(unittest.TestCase):
         with mock.patch("os.fsync", side_effect=fsync), mock.patch("os.replace", side_effect=replace):
             store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
         self.assertIn(b'"A-1"', seen["content"])
-        self.assertEqual(os.path.dirname(seen["src"]), os.path.realpath(self.dir.name))
-        self.assertEqual(seen["dst"], os.path.realpath(self.path))
+        self.assertEqual(os.path.dirname(seen["src"]), self.dir.name)
+        self.assertEqual(seen["dst"], self.path)
         self.assertNotEqual(seen["src"], seen["dst"])
 
     def test_long_file_names_can_be_saved(self):
@@ -97,6 +97,35 @@ class StoreTests(unittest.TestCase):
                 self.assertTrue(os.path.islink(link))
                 self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
         self.assertEqual(sorted(n for n in os.listdir(sub) if n.endswith(".tmp")), [])
+
+    def test_invalid_path_components_still_raise(self):
+        root = self.dir.name
+        with open(os.path.join(root, "regular"), "w") as stream:
+            stream.write("x")
+        os.mkdir(os.path.join(root, "sub"))
+        bad = {
+            "missing": (os.path.join(root, "missing", "..", "out"), FileNotFoundError),
+            "regular": (os.path.join(root, "regular", "..", "out"), NotADirectoryError),
+            "missing deeper": (os.path.join(root, "missing", "a", "..", "..", "out"), FileNotFoundError),
+        }
+        for name, (path, error) in list(bad.items()):
+            # the same invalid path reached as the target of a link
+            link = os.path.join(root, "link-" + name.replace(" ", "-"))
+            os.symlink(path, link)
+            bad[name + " via link"] = (link, error)
+        for name, (path, error) in bad.items():
+            with self.subTest(name):
+                with self.assertRaises(error):
+                    store.save(Stock(), path)
+        self.assertEqual(sorted(os.listdir(root)), sorted(
+            ["regular", "sub"] + [n for n in os.listdir(root) if n.startswith("link-")]))
+        self.assertFalse(os.path.exists(os.path.join(root, "out")))
+
+    def test_valid_dot_dot_paths_work(self):
+        os.mkdir(os.path.join(self.dir.name, "sub"))
+        path = os.path.join(self.dir.name, "sub", "..", "out.json")
+        store.save(Stock([Item("A-1", "Anvil", 5)]), path)
+        self.assertEqual(len(store.load(os.path.join(self.dir.name, "out.json"))), 1)
 
     def test_existing_permissions_are_kept(self):
         for mode in (0o600, 0o640):
