@@ -50,5 +50,29 @@ class StockTests(unittest.TestCase):
         self.assertEqual(stock.get("A-1").quantity, 0)
 
 
+class FindTests(unittest.TestCase):
+    def stock(self):
+        return Stock([Item("B-2", "Straße", 1), Item("A-1", "Caf\u00e9 table", 1), Item("C-3", "Cafe", 1)])
+
+    def test_ordered_by_sku_and_substring(self):
+        self.assertEqual([i.sku for i in self.stock().find("a")], ["A-1", "B-2", "C-3"])
+
+    def test_case_in_every_script(self):
+        self.assertEqual([i.sku for i in self.stock().find("STRASSE")], ["B-2"])
+
+    def test_composition(self):
+        self.assertEqual([i.sku for i in self.stock().find("cafe\u0301")], ["A-1"])
+        stock = Stock([Item("X", "Cafe\u0301", 1)])
+        self.assertEqual(len(stock.find("Caf\u00e9")), 1)
+
+    def test_white_space_ignored(self):
+        self.assertEqual([i.sku for i in self.stock().find("  cafe ")], ["C-3"])
+
+    def test_blank_raises(self):
+        for text in ("", "  \t\n"):
+            with self.assertRaises(ValueError):
+                self.stock().find(text)
+
+
 if __name__ == "__main__":
     unittest.main()
