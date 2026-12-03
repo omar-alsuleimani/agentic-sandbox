@@ -35,9 +35,12 @@ def whole(text):
 def quantity_last(argv):
     """`argv` with `--` before a final quantity that starts with `-`, so it is never taken for an option."""
     argv = list(argv)
-    commands = [i for i, word in enumerate(argv) if word in ("add", "remove")]
-    if commands and len(argv) - commands[0] == (4 if argv[commands[0]] == "add" else 3):
-        if argv[-1].startswith("-") and argv[-1] not in ("-h", "--help") and "--" not in argv:
+    i = 0
+    while i < len(argv) and argv[i].startswith("-") and argv[i] != "--":
+        # the only top-level option that takes a separate value is --file (or an abbreviation of it)
+        i += 2 if len(argv[i]) > 2 and "--file".startswith(argv[i]) else 1
+    if i < len(argv) and argv[i] in ("add", "remove") and len(argv) - i == (4 if argv[i] == "add" else 3):
+        if argv[-1].startswith("-") and argv[-1] not in ("-h", "--help") and "--" not in argv[i:]:
             argv.insert(len(argv) - 1, "--")
     return argv
 

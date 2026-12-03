@@ -39,6 +39,19 @@ class CliTests(unittest.TestCase):
                 with open(self.file, "rb") as f:
                     self.assertEqual(f.read(), before)
 
+    def test_stock_files_named_like_commands(self):
+        for name in ("add", "remove"):
+            path = os.path.join(self.dir.name, name)
+            for argv in (["--file", path, "add", "A", "Name", "-x"],
+                         ["--file", path, "remove", "A", "-x"],
+                         [f"--file={path}", "add", "A", "Name", "-x"]):
+                with self.subTest(argv=argv):
+                    err = io.StringIO()
+                    code = cli.main(argv, out=io.StringIO(), err=err)
+                    self.assertEqual(code, 1)
+                    self.assertTrue(err.getvalue().startswith("stockroom: "))
+                    self.assertFalse(os.path.exists(path))
+
     def test_report(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         code, out, _ = self.run_cli("report")
