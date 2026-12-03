@@ -34,6 +34,32 @@ class CliTests(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertEqual(err, "stockroom: no item with SKU NOPE\n")
 
+    def read(self):
+        with open(self.file, "rb") as stream:
+            return stream.read()
+
+    def test_rename(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.assertEqual(self.run_cli("rename", "A-1", "B-1"), (0, "", ""))
+        self.assertEqual(self.run_cli("list"), (0, "B-1\t5\tAnvil\n", ""))
+
+    def test_rename_unknown_item(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        before = self.read()
+        code, out, err = self.run_cli("rename", "NOPE", "B-1")
+        self.assertEqual((code, out, err), (1, "", "stockroom: no item with SKU NOPE\n"))
+        self.assertEqual(self.read(), before)
+
+    def test_rename_taken_or_blank_leaves_file_alone(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-1", "Bolt", "1")
+        before = self.read()
+        for new in ("B-1", " "):
+            code, out, err = self.run_cli("rename", "A-1", new)
+            self.assertEqual((code, out), (1, ""))
+            self.assertTrue(err.startswith("stockroom: "))
+            self.assertEqual(self.read(), before)
+
     def test_a_command_line_that_is_not_understood(self):
         with unittest.mock.patch("sys.stderr", io.StringIO()):
             self.assertEqual(self.run_cli("frobnicate")[0], 2)
