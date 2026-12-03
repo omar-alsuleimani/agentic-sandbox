@@ -32,11 +32,34 @@ def whole_number(text):
     return int(text)
 
 
+def operands_after_command(argv):
+    """`argv` with "--" after the command word of add and remove.
+
+    Everything after it is an operand, so a quantity that starts with a dash is
+    refused by the command like any other bad quantity, not taken for an option.
+    """
+    argv = list(sys.argv[1:] if argv is None else argv)
+    i = 0
+    while i < len(argv):
+        word = argv[i]
+        if word == "--file":
+            i += 2
+        elif word.startswith("--f") and "--file".startswith(word.split("=")[0]):
+            i += 1 if "=" in word else 2
+        elif word in ("add", "remove"):
+            if not {"-h", "--help"} & set(argv[i + 1:]):
+                argv.insert(i + 1, "--")
+            break
+        else:
+            break
+    return argv
+
+
 def main(argv=None, out=None, err=None):
     """Run one command. Returns the exit status: 0 done, 1 the command failed, 2 it was not understood."""
     out, err = out or sys.stdout, err or sys.stderr
     try:
-        args = parser().parse_args(argv)
+        args = parser().parse_args(operands_after_command(argv))
     except SystemExit as stop:
         return stop.code if isinstance(stop.code, int) else USAGE
     stock = store.load(args.file)
