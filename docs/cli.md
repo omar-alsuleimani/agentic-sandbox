@@ -20,3 +20,4 @@ Exit status: 0 when the command was done, 1 when it failed (the reason is printe
 | Command | Option | What it does |
 | --- | --- | --- |
 | every command | `--file FILE` | The stock file to read and write. |
+| `report` | `--low N` | Lists only the items holding `N` or fewer. `N` is a whole number, zero or more; anything else is a usage error. The total line then reads `TOTAL`, the listed quantity, and `<listed> of <all> item(s)`. |
