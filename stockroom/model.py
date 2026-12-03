@@ -67,10 +67,10 @@ class Stock:
     def rename(self, old, new):
         """Give the item with SKU `old` the SKU `new`. Renaming to the SKU it already has changes nothing."""
         item = self.get(old)
-        if not new.strip():
-            raise ValueError("SKU must not be empty")
         if new == old:
             return item
+        if not new.strip():
+            raise ValueError("SKU must not be empty")
         if new in self._items:
             raise ValueError(f"an item with SKU {new} already exists")
         del self._items[old]

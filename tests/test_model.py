@@ -81,6 +81,11 @@ class StockTests(unittest.TestCase):
                 stock.rename("A", new)
             self.assertEqual(stock.items(), [Item("A", "a", 1), Item("B", "b", 2)])
 
+    def test_rename_to_the_same_blank_sku_is_a_no_op(self):
+        stock = Stock([Item(" ", "a", 1)])
+        self.assertEqual(stock.rename(" ", " "), Item(" ", "a", 1))
+        self.assertEqual(stock.items(), [Item(" ", "a", 1)])
+
     def test_rename_to_the_same_sku_is_allowed(self):
         stock = Stock([Item("A", "a", 1)])
         self.assertEqual(stock.rename("A", "A"), Item("A", "a", 1))
