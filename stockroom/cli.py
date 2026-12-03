@@ -21,8 +21,9 @@ def parser():
     remove.add_argument("sku")
     remove.add_argument("quantity")
     for command in (add, remove):
-        # a refused quantity such as -Infinity is a failed command, not an unknown option
-        command._negative_number_matcher = re.compile(r"^-(?!-|h$).+$")
+        # a refused quantity such as -Infinity or --bad is a failed command, not an unknown option
+        # (-h and --help are matched as options before this pattern is consulted)
+        command._negative_number_matcher = re.compile(r"^-.+$")
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
     commands.add_parser("report", help="print the stock report")
     return top
