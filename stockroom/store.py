@@ -25,7 +25,9 @@ def save(stock, path):
     """Write `stock` to the file at `path`."""
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
-    directory, name = os.path.split(os.path.abspath(path))
+    # open(path, "w") follows a symbolic link, so replace its target, not the link.
+    path = os.path.realpath(path)
+    directory, name = os.path.split(path)
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except FileNotFoundError:

@@ -47,6 +47,32 @@ class StoreTests(unittest.TestCase):
             store.save(Stock(), self.path)
         self.assertEqual(calls, ["fsync", "replace"])
 
+    def test_content_is_flushed_before_fsync(self):
+        seen = []
+
+        def fake_fsync(fd):
+            # the descriptor is write-only, so read the temporary file by name
+            for name in os.listdir(self.dir.name):
+                if name.endswith(".tmp"):
+                    with open(os.path.join(self.dir.name, name), "rb") as reader:
+                        seen.append(reader.read())
+
+        with mock.patch("stockroom.store.os.fsync", side_effect=fake_fsync):
+            store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        with open(self.path, "rb") as stream:
+            self.assertEqual(seen, [stream.read()])
+        self.assertIn(b"Anvil", seen[0])
+
+    @unittest.skipUnless(hasattr(os, "symlink"), "needs symlinks")
+    def test_save_through_symlink_updates_target(self):
+        target = os.path.join(self.dir.name, "real.json")
+        store.save(Stock(), target)
+        os.symlink(target, self.path)
+        store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        self.assertTrue(os.path.islink(self.path))
+        self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
+        self.assertEqual(sorted(os.listdir(self.dir.name)), ["real.json", "stock.json"])
+
     def test_existing_permissions_are_kept(self):
         for mode in (0o600, 0o640):
             with self.subTest(mode=oct(mode)):
