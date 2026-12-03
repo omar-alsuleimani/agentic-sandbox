@@ -15,7 +15,10 @@ def render(stock):
 
 
 def render_csv(stock):
-    """The stock as CSV: a sku,quantity,name header, then one row per item ordered by SKU, each ending in a line feed."""
+    """The stock as CSV: a sku,quantity,name header, then one row per item ordered by SKU, each ending in a line feed.
+
+    The writer adds no carriage return; one inside an item's own SKU or name is kept verbatim in the quoted field.
+    """
     buffer = io.StringIO(newline="")
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(["sku", "quantity", "name"])
