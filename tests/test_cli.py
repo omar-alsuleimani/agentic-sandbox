@@ -30,7 +30,9 @@ class CliTests(unittest.TestCase):
         for argv in (("add", "A-1", "Anvil", "0"), ("add", "B-2", "Bolt", "-3"),
                      ("remove", "A-1", "0"), ("remove", "A-1", "-1"), ("remove", "A-1", "6"),
                      ("add", "A-1", "Anvil", "2.0"), ("add", "B-2", "Bolt", "1.5"),
-                     ("remove", "A-1", "2.0"), ("remove", "A-1", "0.5")):
+                     ("remove", "A-1", "2.0"), ("remove", "A-1", "0.5"),
+                     ("add", "A-1", "Anvil", "True"), ("add", "B-2", "Bolt", "abc"),
+                     ("remove", "A-1", "True"), ("remove", "A-1", "abc")):
             with self.subTest(argv=argv):
                 code, out, err = self.run_cli(*argv)
                 self.assertEqual(code, 1)

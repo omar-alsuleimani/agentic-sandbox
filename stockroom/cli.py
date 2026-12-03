@@ -9,7 +9,7 @@ OK, FAILED, USAGE = 0, 1, 2
 
 
 def quantity(text):
-    """Read a quantity argument; fractions parse as floats so the model refuses them as a command failure."""
+    """Read a quantity argument; anything but a whole number is passed on as is so the model refuses it as a command failure."""
     try:
         return int(text)
     except ValueError:
@@ -17,7 +17,7 @@ def quantity(text):
     try:
         return float(text)
     except ValueError:
-        raise argparse.ArgumentTypeError(f"invalid quantity: {text!r}") from None
+        return text
 
 
 def parser():
