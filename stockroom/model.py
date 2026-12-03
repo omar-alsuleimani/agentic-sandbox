@@ -1,4 +1,5 @@
 """Items and the stock that holds them."""
+import unicodedata
 from dataclasses import dataclass
 
 
@@ -8,6 +9,12 @@ class UnknownItem(KeyError):
 
 class InsufficientStock(ValueError):
     """More was asked for than is there."""
+
+
+def _fold(text):
+    """`text` in a form that compares equal whatever its case or composition."""
+    nfc = unicodedata.normalize
+    return nfc("NFC", nfc("NFC", text).casefold())
 
 
 @dataclass
@@ -54,3 +61,15 @@ class Stock:
         item = self.get(sku)
         item.quantity -= quantity
         return item
+
+    def find(self, text):
+        """The items whose name contains `text`, ordered by SKU.
+
+        Case is ignored in every script, and a character counts as the same
+        composed or decomposed. White space around `text` is ignored; a blank
+        `text` raises ValueError.
+        """
+        needle = _fold(text.strip())
+        if not needle:
+            raise ValueError("nothing to find: the text is blank")
+        return [item for item in self.items() if needle in _fold(item.name)]
