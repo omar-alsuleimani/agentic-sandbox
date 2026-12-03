@@ -8,6 +8,18 @@ from .model import InsufficientStock, UnknownItem
 OK, FAILED, USAGE = 0, 1, 2
 
 
+def quantity(text):
+    """Read a quantity argument; fractions parse as floats so the model refuses them as a command failure."""
+    try:
+        return int(text)
+    except ValueError:
+        pass
+    try:
+        return float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid quantity: {text!r}") from None
+
+
 def parser():
     top = argparse.ArgumentParser(prog="stockroom", description="Keep stock in a JSON file.")
     top.add_argument("--file", default="stock.json", help="the stock file (default: stock.json)")
@@ -15,10 +27,10 @@ def parser():
     add = commands.add_parser("add", help="add a quantity of an item, creating the item if needed")
     add.add_argument("sku")
     add.add_argument("name")
-    add.add_argument("quantity", type=int)
+    add.add_argument("quantity", type=quantity)
     remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
     remove.add_argument("sku")
-    remove.add_argument("quantity", type=int)
+    remove.add_argument("quantity", type=quantity)
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
     commands.add_parser("report", help="print the stock report")
     return top
