@@ -6,17 +6,19 @@ from . import report, store
 from .model import InsufficientStock, UnknownItem
 
 OK, FAILED, USAGE = 0, 1, 2
+NO_FLAGS = "\0"
 
 
 def parser():
     top = argparse.ArgumentParser(prog="stockroom", description="Keep stock in a JSON file.")
     top.add_argument("--file", default="stock.json", help="the stock file (default: stock.json)")
     commands = top.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    add = commands.add_parser("add", help="add a quantity of an item, creating the item if needed")
+    # Subcommands take no options, so a leading "-" belongs to a word (a quantity like -1e1), not a flag.
+    add = commands.add_parser("add", prefix_chars=NO_FLAGS, help="add a quantity of an item, creating the item if needed")
     add.add_argument("sku")
     add.add_argument("name")
     add.add_argument("quantity")
-    remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
+    remove = commands.add_parser("remove", prefix_chars=NO_FLAGS, help="take a quantity of an item out of stock")
     remove.add_argument("sku")
     remove.add_argument("quantity")
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
