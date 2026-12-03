@@ -46,7 +46,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("report", "--low", "0")[0], 0)
 
     def test_report_low_must_be_a_whole_number(self):
-        for bad in ("-1", "x", "1.5", ""):
+        for bad in ("-1", "x", "1.5", "", "1_0", "+5", " 5", "5\n", "\u0663"):
             with unittest.mock.patch("sys.stderr", io.StringIO()):
                 self.assertEqual(self.run_cli("report", "--low", bad)[0], 2, bad)
 
