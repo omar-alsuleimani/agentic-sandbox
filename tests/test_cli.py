@@ -28,6 +28,12 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("find", " anv "), (0, "A-1\t5\tAnvil\n", ""))
         self.assertEqual(self.run_cli("find", "zzz"), (0, "", ""))
 
+    def test_find_orders_by_sku(self):
+        for sku in ("C-3", "A-1", "B-2"):
+            self.run_cli("add", sku, "Bolt " + sku, "1")
+        code, out, _ = self.run_cli("find", "BOLT")
+        self.assertEqual((code, [l.split("\t")[0] for l in out.splitlines()]), (0, ["A-1", "B-2", "C-3"]))
+
     def test_find_blank(self):
         code, out, err = self.run_cli("find", "  ")
         self.assertEqual((code, out), (1, ""))

@@ -15,6 +15,17 @@ class StockTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 stock.find(blank)
 
+    def test_find_orders_matches_by_sku_whatever_the_insertion_order(self):
+        names = {"C-3": "Cafe\u0301 chair", "B-2": "CAF\u00c9 table", "A-1": "caf\u00e9", "a-0": "Cafe\u0301 lamp", "D-4": "Anvil"}
+        for order in (sorted(names, reverse=True), sorted(names), ["B-2", "a-0", "C-3", "A-1", "D-4"]):
+            stock = Stock([Item(sku, names[sku]) for sku in order])
+            self.assertEqual([i.sku for i in stock.find("cafe\u0301")], ["A-1", "B-2", "C-3", "a-0"])
+            self.assertEqual([i.sku for i in stock.find(" CAF\u00c9 ")], ["A-1", "B-2", "C-3", "a-0"])
+
+    def test_find_orders_by_sku_not_by_name(self):
+        stock = Stock([Item("3", "Bolt"), Item("1", "Nut bolt"), Item("2", "Anchor bolt")])
+        self.assertEqual([i.sku for i in stock.find("BOLT")], ["1", "2", "3"])
+
     def test_add_creates_then_increases(self):
         stock = Stock()
         stock.add("A-1", "Anvil", 2)
