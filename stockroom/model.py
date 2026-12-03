@@ -19,7 +19,7 @@ class Item:
 
 def check_quantity(quantity):
     """Refuse anything but an int greater than zero (bool is not a quantity)."""
-    if type(quantity) is not int or quantity <= 0:
+    if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
         raise ValueError(f"quantity must be a positive whole number, not {quantity!r}")
 
 

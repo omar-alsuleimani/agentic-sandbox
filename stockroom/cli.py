@@ -1,5 +1,6 @@
 """The command line: python3 -m stockroom --file FILE COMMAND ..."""
 import argparse
+import re
 import sys
 
 from . import report, store
@@ -19,6 +20,9 @@ def parser():
     remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
     remove.add_argument("sku")
     remove.add_argument("quantity")
+    for command in (add, remove):
+        # a refused quantity such as -Infinity is a failed command, not an unknown option
+        command._negative_number_matcher = re.compile(r"^-(?!-|h$).+$")
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
     commands.add_parser("report", help="print the stock report")
     return top

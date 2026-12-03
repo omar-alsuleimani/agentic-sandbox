@@ -30,6 +30,17 @@ class StockTests(unittest.TestCase):
                 stock.remove("A", bad)
             self.assertEqual(stock.get("A").quantity, 2)
 
+    def test_int_subclass_is_a_quantity(self):
+        class Count(int):
+            pass
+
+        stock = Stock()
+        stock.add("A", "Anvil", Count(3))
+        stock.remove("A", Count(1))
+        self.assertEqual(stock.get("A").quantity, 2)
+        with self.assertRaises(ValueError):
+            stock.add("A", "Anvil", Count(0))
+
     def test_remove_more_than_there_is(self):
         stock = Stock([Item("A", "Anvil", 2)])
         with self.assertRaises(InsufficientStock):
