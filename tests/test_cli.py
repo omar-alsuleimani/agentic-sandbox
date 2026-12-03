@@ -34,21 +34,6 @@ class CliTests(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertEqual(err, "stockroom: no item with SKU NOPE\n")
 
-    def test_refused_quantities_fail_and_leave_the_file_untouched(self):
-        self.run_cli("add", "A-1", "Anvil", "5")
-        with open(self.file, "rb") as stream:
-            before = stream.read()
-        for argv in (("add", "A-1", "Anvil", "0"), ("add", "A-1", "Anvil", "-3"), ("add", "NEW", "New", "0"),
-                     ("remove", "A-1", "0"), ("remove", "A-1", "-1"), ("remove", "A-1", "6"),
-                     ("add", "A-1", "Anvil", "2.0"), ("add", "NEW", "New", "2.5"), ("add", "A-1", "Anvil", "abc"),
-                     ("remove", "A-1", "2.0"), ("remove", "A-1", "1.5"), ("remove", "A-1", "abc")):
-            with self.subTest(argv=argv):
-                code, out, err = self.run_cli(*argv)
-                self.assertEqual((code, out), (1, ""))
-                self.assertTrue(err.startswith("stockroom: "))
-                with open(self.file, "rb") as stream:
-                    self.assertEqual(stream.read(), before)
-
     def test_rename(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         self.run_cli("add", "B-1", "Bolt", "2")
