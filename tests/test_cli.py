@@ -23,6 +23,26 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("remove", "A-1", "2")[0], 0)
         self.assertEqual(self.run_cli("list"), (0, "A-1\t3\tAnvil\n", ""))
 
+    def test_rename(self):
+        self.run_cli("add", "B-1", "Bolt", "5")
+        self.run_cli("add", "C-1", "Cog", "1")
+        self.assertEqual(self.run_cli("rename", "C-1", "A-1"), (0, "", ""))
+        self.assertEqual(self.run_cli("list")[1], "A-1\t1\tCog\nB-1\t5\tBolt\n")
+
+    def test_rename_failures_leave_the_file_alone(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-1", "Bolt", "5")
+        with open(self.file, "rb") as stream:
+            before = stream.read()
+        code, out, err = self.run_cli("rename", "NOPE", "X")
+        self.assertEqual((code, out, err), (1, "", "stockroom: no item with SKU NOPE\n"))
+        for new in ("B-1", "  "):
+            code, out, err = self.run_cli("rename", "A-1", new)
+            self.assertEqual((code, out), (1, ""))
+            self.assertTrue(err.startswith("stockroom: "))
+        with open(self.file, "rb") as stream:
+            self.assertEqual(stream.read(), before)
+
     def test_report(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         code, out, _ = self.run_cli("report")

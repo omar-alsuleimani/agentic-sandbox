@@ -49,6 +49,18 @@ class Stock:
             self._items[sku] = Item(sku, name, quantity)
         return self._items[sku]
 
+    def rename(self, old, new):
+        """Give the item with SKU `old` the SKU `new`."""
+        item = self.get(old)
+        if not new.strip():
+            raise ValueError("the new SKU is empty")
+        if new != old and new in self._items:
+            raise ValueError(f"an item with SKU {new} already exists")
+        del self._items[old]
+        item.sku = new
+        self._items[new] = item
+        return item
+
     def remove(self, sku, quantity):
         """Take `quantity` of an item out of stock."""
         item = self.get(sku)
