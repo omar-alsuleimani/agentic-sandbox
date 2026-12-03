@@ -41,7 +41,7 @@ class FindTests(unittest.TestCase):
     def test_combining_marks_either_way(self):
         self.assertEqual(self.skus("café"), ["A-1"])
         stock = Stock([Item("X", "café", 1)])
-        self.assertEqual(len(stock.find("CAFÉ")), 1)
+        self.assertEqual(len(stock.find("CAF\u00c9")), 1)
         self.assertEqual(self.skus("cafe "), [])
 
     def test_strips_and_rejects_blank(self):
