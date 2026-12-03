@@ -25,7 +25,9 @@ def save(stock, path):
     """Write `stock` to the file at `path`."""
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
-    directory, name = os.path.split(os.path.abspath(path))
+    # Write through links, as open(path, "w") does: replace the file they lead to, not the link.
+    path = os.path.realpath(path)
+    directory, name = os.path.split(path)
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except FileNotFoundError:
@@ -50,6 +52,6 @@ def save(stock, path):
     except BaseException:
         try:
             os.unlink(temp)
-        except FileNotFoundError:
-            pass
+        except OSError:
+            pass  # best effort: the original exception is the one to report
         raise

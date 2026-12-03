@@ -36,6 +36,64 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(dst, self.path)
         self.assertEqual(os.listdir(self.dir.name), ["stock.json"])
 
+    def test_content_is_flushed_and_fsynced_before_replace(self):
+        events = []
+        real_fsync, real_replace = os.fsync, os.replace
+
+        def fsync(fd):
+            # What a reader of the temporary file sees at this moment, without any further flush.
+            (temp,) = os.listdir(self.dir.name)
+            with open(os.path.join(self.dir.name, temp), "rb") as stream:
+                events.append(("fsync", stream.read()))
+            real_fsync(fd)
+
+        def replace(src, dst):
+            events.append(("replace", None))
+            real_replace(src, dst)
+
+        with mock.patch("os.fsync", fsync), mock.patch("os.replace", replace):
+            store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        self.assertEqual([name for name, _ in events], ["fsync", "replace"])
+        with open(self.path, "rb") as stream:
+            self.assertEqual(events[0][1], stream.read())
+
+    def test_saving_through_links_updates_the_target(self):
+        os.mkdir(os.path.join(self.dir.name, "real"))
+        os.mkdir(os.path.join(self.dir.name, "other"))
+        target = os.path.join(self.dir.name, "real", "stock.json")
+        links = {
+            "absolute": (os.path.join(self.dir.name, "abs.json"), target),
+            "relative": (os.path.join(self.dir.name, "rel.json"), os.path.join("real", "stock.json")),
+            "chain": (os.path.join(self.dir.name, "other", "chain.json"), os.path.join("..", "rel.json")),
+        }
+        for kind, (link, destination) in links.items():
+            os.symlink(destination, link)
+        for existing in (False, True):
+            for kind, (link, _) in links.items():
+                with self.subTest(kind=kind, existing=existing):
+                    if existing:
+                        os.chmod(target, 0o640)
+                    store.save(Stock([Item(kind, "Thing", int(existing))]), link)
+                    self.assertTrue(os.path.islink(link))
+                    self.assertEqual(store.load(target).items(), [Item(kind, "Thing", int(existing))])
+                    if existing:
+                        self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), 0o640)
+            self.assertEqual(sorted(os.listdir(os.path.join(self.dir.name, "real"))), ["stock.json"])
+
+    def test_saving_through_a_dangling_link_creates_the_target(self):
+        target = os.path.join(self.dir.name, "new.json")
+        link = os.path.join(self.dir.name, "link.json")
+        os.symlink("new.json", link)
+        store.save(Stock([Item("A-1", "Anvil", 5)]), link)
+        self.assertTrue(os.path.islink(link))
+        self.assertEqual(len(store.load(target)), 1)
+
+    def test_failed_cleanup_does_not_hide_the_error(self):
+        with mock.patch("os.replace", side_effect=OSError("replace failed")), \
+                mock.patch("os.unlink", side_effect=PermissionError("unlink failed")):
+            with self.assertRaisesRegex(OSError, "replace failed"):
+                store.save(Stock(), self.path)
+
     def test_failure_keeps_file_and_leaves_no_temp(self):
         store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
         with open(self.path, "rb") as stream:
