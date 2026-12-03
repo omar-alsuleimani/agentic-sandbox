@@ -52,6 +52,14 @@ class CliTests(unittest.TestCase):
         with open(self.file, "rb") as stream:
             self.assertEqual(stream.read(), before)
 
+    def test_rename_to_the_same_sku_leaves_the_file_alone(self):
+        raw = b'{"items":[{"sku":"B-1","name":"Bolt","quantity":1},{"sku":"A-1","name":"Anvil","quantity":5}],"version":1}'
+        with open(self.file, "wb") as stream:
+            stream.write(raw)
+        self.assertEqual(self.run_cli("rename", "A-1", "A-1"), (0, "", ""))
+        with open(self.file, "rb") as stream:
+            self.assertEqual(stream.read(), raw)
+
     def test_a_command_line_that_is_not_understood(self):
         with unittest.mock.patch("sys.stderr", io.StringIO()):
             self.assertEqual(self.run_cli("frobnicate")[0], 2)

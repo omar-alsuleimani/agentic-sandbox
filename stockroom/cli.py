@@ -44,7 +44,8 @@ def main(argv=None, out=None, err=None):
             store.save(stock, args.file)
         elif args.command == "rename":
             stock.rename(args.old, args.new)
-            store.save(stock, args.file)
+            if args.old != args.new:
+                store.save(stock, args.file)
         elif args.command == "list":
             for item in stock.items():
                 out.write(f"{item.sku}\t{item.quantity}\t{item.name}\n")
