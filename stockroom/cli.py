@@ -15,13 +15,21 @@ def parser():
     add = commands.add_parser("add", help="add a quantity of an item, creating the item if needed")
     add.add_argument("sku")
     add.add_argument("name")
-    add.add_argument("quantity", type=int)
+    add.add_argument("quantity")
     remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
     remove.add_argument("sku")
-    remove.add_argument("quantity", type=int)
+    remove.add_argument("quantity")
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
     commands.add_parser("report", help="print the stock report")
     return top
+
+
+def whole_number(text):
+    """A quantity argument as an int; anything else is a refused command, left to the model to judge by value."""
+    try:
+        return int(text)
+    except ValueError:
+        raise ValueError(f"quantity must be a whole number greater than zero, not {text!r}") from None
 
 
 def main(argv=None, out=None, err=None):
@@ -33,6 +41,8 @@ def main(argv=None, out=None, err=None):
         return stop.code if isinstance(stop.code, int) else USAGE
     stock = store.load(args.file)
     try:
+        if args.command in ("add", "remove"):
+            args.quantity = whole_number(args.quantity)
         if args.command == "add":
             stock.add(args.sku, args.name, args.quantity)
             store.save(stock, args.file)

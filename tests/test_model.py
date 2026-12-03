@@ -38,6 +38,25 @@ class StockTests(unittest.TestCase):
                 stock.remove("A", bad)
             self.assertEqual(stock.get("A").quantity, 3)
 
+    def test_int_subclasses_are_quantities_but_not_bool(self):
+        class Quantity(int):
+            pass
+
+        class Flag(Quantity):
+            pass
+
+        stock = Stock()
+        stock.add("A", "Anvil", Quantity(5))
+        stock.add("A", "Anvil", Quantity(2))
+        stock.remove("A", Quantity(3))
+        self.assertEqual(stock.get("A").quantity, 4)
+        self.assertIs(type(stock.get("A").quantity), int)
+        stock.add("B", "Bolt", Flag(1))
+        with self.assertRaises(ValueError):
+            stock.add("A", "Anvil", Quantity(0))
+        with self.assertRaises(ValueError):
+            stock.remove("A", Quantity(-1))
+
     def test_remove_more_than_there_is(self):
         stock = Stock([Item("A", "Anvil", 3)])
         with self.assertRaises(InsufficientStock):
