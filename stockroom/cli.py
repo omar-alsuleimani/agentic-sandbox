@@ -27,8 +27,6 @@ def parser():
 
 def main(argv=None, out=None, err=None):
     """Run one command. Returns the exit status: 0 done, 1 the command failed, 2 it was not understood."""
-    if out is None and hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(newline="\n")  # no LF to CRLF translation on Windows
     out, err = out or sys.stdout, err or sys.stderr
     try:
         args = parser().parse_args(argv)
@@ -46,7 +44,13 @@ def main(argv=None, out=None, err=None):
             for item in stock.items():
                 out.write(f"{item.sku}\t{item.quantity}\t{item.name}\n")
         elif args.command == "report":
-            out.write(report.render_csv(stock) if args.format == "csv" else report.render(stock))
+            if args.format == "csv":
+                text = report.render_csv(stock)
+                if out is sys.stdout and hasattr(out, "reconfigure"):
+                    out.reconfigure(newline="\n")  # no LF to CRLF translation on Windows, for CSV only
+                out.write(text)
+            else:
+                out.write(report.render(stock))
     except UnknownItem as exc:
         err.write(f"stockroom: no item with SKU {exc.args[0]}\n")
         return FAILED

@@ -4,18 +4,20 @@ import io
 
 
 def render_csv(stock):
-    """The stock as CSV: a header row, then one row per item ordered by SKU. Rows end with a line feed."""
+    """The stock as CSV: a header row, then one row per item ordered by SKU. Rows end with a line feed.
+
+    A carriage return cannot be both written and absent, and changing it would corrupt the value, so a SKU or
+    name containing one is refused with a ValueError.
+    """
     buffer = io.StringIO(newline="")
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(["sku", "quantity", "name"])
     for item in stock.items():
-        writer.writerow([item.sku, item.quantity, _no_cr(item.name)])
+        for field in (item.sku, item.name):
+            if "\r" in field:
+                raise ValueError(f"item {item.sku!r} has a carriage return, which CSV output cannot carry")
+        writer.writerow([item.sku, item.quantity, item.name])
     return buffer.getvalue()
-
-
-def _no_cr(text):
-    """Carriage returns never appear in the CSV, so CRLF and CR in a name become LF."""
-    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def render(stock):

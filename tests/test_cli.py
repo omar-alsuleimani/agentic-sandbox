@@ -36,6 +36,21 @@ class CliTests(unittest.TestCase):
         stdout.flush()
         self.assertEqual(raw.getvalue(), b"sku,quantity,name\nA-1,5,Anvil\n")
 
+    def test_report_csv_with_carriage_return_fails(self):
+        self.run_cli("add", "A-1", "x\ry", "5")
+        code, out, err = self.run_cli("report", "--format", "csv")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("carriage return", err)
+
+    def test_text_report_leaves_stdout_newlines_alone(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        raw = io.BytesIO()
+        stdout = io.TextIOWrapper(raw, encoding="utf-8", newline="\r\n")
+        with unittest.mock.patch("sys.stdout", stdout):
+            self.assertEqual(cli.main(["--file", self.file, "report"]), 0)
+        stdout.flush()
+        self.assertIn(b"\r\n", raw.getvalue())
+
     def test_report_text_is_default(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         self.assertEqual(self.run_cli("report", "--format", "text"), self.run_cli("report"))

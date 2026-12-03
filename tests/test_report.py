@@ -29,11 +29,10 @@ class ReportTests(unittest.TestCase):
         rows = list(csv.reader(io.StringIO(text, newline="")))
         self.assertEqual([r[2] for r in rows[1:]], names)
 
-    def test_csv_carriage_returns_become_line_feeds(self):
-        text = report.render_csv(Stock([Item("A", "x\r\ny", 1), Item("B", "p\rq", 2)]))
-        self.assertNotIn("\r", text)
-        rows = list(csv.reader(io.StringIO(text, newline="")))
-        self.assertEqual([r[2] for r in rows[1:]], ["x\ny", "p\nq"])
+    def test_csv_refuses_carriage_returns(self):
+        for item in (Item("A", "x\r\ny", 1), Item("B", "p\rq", 2), Item("C\r", "n", 3)):
+            with self.assertRaises(ValueError):
+                report.render_csv(Stock([item]))
 
 
 if __name__ == "__main__":
