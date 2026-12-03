@@ -24,6 +24,7 @@ def save(stock, path):
     """Write `stock` to the file at `path`."""
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
+    path = os.path.realpath(path)  # write through a symlink, as open(path, "w") does
     try:
         mode = os.stat(path).st_mode & 0o7777
     except FileNotFoundError:
