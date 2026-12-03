@@ -5,9 +5,9 @@ from stockroom import Item, Stock, UnknownItem
 
 class StockTests(unittest.TestCase):
     def test_find(self):
-        stock = Stock([Item("B", "Straße", 1), Item("A", "Caf\u00e9 table", 1), Item("C", "Café chair", 1), Item("D", "Anvil", 1)])
+        stock = Stock([Item("B", "Stra\u00dfe", 1), Item("A", "Caf\u00e9 table", 1), Item("C", "Cafe\u0301 chair", 1), Item("D", "Anvil", 1)])
         self.assertEqual([i.sku for i in stock.find("STRASSE")], ["B"])
-        self.assertEqual([i.sku for i in stock.find("café")], ["A", "C"])
+        self.assertEqual([i.sku for i in stock.find("cafe\u0301")], ["A", "C"])
         self.assertEqual([i.sku for i in stock.find("caf\u00e9")], ["A", "C"])
         self.assertEqual([i.sku for i in stock.find("  ANV ")], ["D"])
         self.assertEqual(stock.find("zzz"), [])
