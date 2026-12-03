@@ -20,4 +20,4 @@ Exit status: 0 when the command was done, 1 when it failed (the reason is printe
 | Command | Option | What it does |
 | --- | --- | --- |
 | every command | `--file FILE` | The stock file to read and write. |
-| `report` | `--format FORMAT` | `text` (the default) prints the aligned report with a total line. `csv` prints the header `sku,quantity,name` and one row per item ordered by SKU, with no total row; fields are quoted as Python's `csv` module quotes them and every row ends with a line feed (`\n`). Any other format is a usage error (exit status 2). |
+| `report` | `--format FORMAT` | `text` (the default) prints the aligned report with a total line. `csv` prints the header `sku,quantity,name` and one row per item ordered by SKU, with no total row; fields are quoted as Python's `csv` module quotes them and every row ends with a line feed (`\n`), written as a single byte on every platform. The output never contains a carriage return: one inside a name or SKU (alone or as CRLF) is written as a line feed. Any other format is a usage error (exit status 2). |

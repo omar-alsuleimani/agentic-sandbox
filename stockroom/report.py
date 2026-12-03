@@ -14,11 +14,19 @@ def render(stock):
     return "\n".join(lines) + "\n"
 
 
+def _line_feeds(value):
+    """A field with every line break (CRLF or lone CR) turned into a line feed."""
+    return value.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def render_csv(stock):
-    """The stock as CSV: a header row, then one row per item ordered by SKU. No total row."""
+    """The stock as CSV: a header row, then one row per item ordered by SKU. No total row.
+
+    The output has no carriage return: one in a field (alone or as CRLF) is written as a line feed.
+    """
     buffer = io.StringIO(newline="")
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(["sku", "quantity", "name"])
     for item in stock.items():
-        writer.writerow([item.sku, item.quantity, item.name])
+        writer.writerow([_line_feeds(item.sku), item.quantity, _line_feeds(item.name)])
     return buffer.getvalue()

@@ -30,6 +30,12 @@ class ReportTests(unittest.TestCase):
         self.assertEqual([row[2] for row in rows[1:]], names)
         self.assertNotIn("\r", text)
 
+    def test_csv_carriage_returns_become_line_feeds(self):
+        text = report.render_csv(Stock([Item("A-1", "one\rtwo\r\nthree", 1)]))
+        self.assertNotIn("\r", text)
+        rows = list(csv.reader(io.StringIO(text, newline="")))
+        self.assertEqual(rows[1], ["A-1", "1", "one\ntwo\nthree"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -27,6 +27,14 @@ class CliTests(unittest.TestCase):
         self.run_cli("add", "A-1", "Anvil", "5")
         self.assertEqual(self.run_cli("report", "--format", "csv"), (0, "sku,quantity,name\nA-1,5,Anvil\n", ""))
 
+    def test_report_csv_bytes_have_single_line_feeds(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        raw = io.BytesIO()
+        out = io.TextIOWrapper(raw, encoding="utf-8", newline="\r\n")  # translates like Windows stdout
+        self.assertEqual(cli.main(["--file", self.file, "report", "--format", "csv"], out=out, err=io.StringIO()), 0)
+        out.flush()
+        self.assertEqual(raw.getvalue(), b"sku,quantity,name\nA-1,5,Anvil\n")
+
     def test_report_text_is_default(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         self.assertEqual(self.run_cli("report", "--format", "text"), self.run_cli("report"))
