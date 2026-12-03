@@ -20,4 +20,4 @@ Exit status: 0 when the command was done, 1 when it failed (the reason is printe
 | Command | Option | What it does |
 | --- | --- | --- |
 | every command | `--file FILE` | The stock file to read and write. |
-| `report` | `--format FORMAT` | `text` (the default) prints the aligned table with a total line. `csv` prints a `sku,quantity,name` header and one row per item ordered by SKU, no total, every row ended by a line feed. Any other format is a usage error (status 2). |
+| `report` | `--format FORMAT` | `text` (the default) prints the aligned table with a total line. `csv` prints a `sku,quantity,name` header and one row per item ordered by SKU, no total, every row ended by a line feed. A carriage return inside a name or SKU is written as a line feed (CRLF becomes one line feed), so the output contains no carriage return. Any other format is a usage error (status 2). |
