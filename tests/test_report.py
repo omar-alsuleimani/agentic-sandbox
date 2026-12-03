@@ -35,6 +35,13 @@ class RenderCsvTests(unittest.TestCase):
         self.assertEqual(rows[0], ["sku", "quantity", "name"])
         self.assertEqual([row[2] for row in rows[1:]], names)
 
+    def test_carriage_return_in_a_field_is_kept_and_adds_no_line_ending(self):
+        text = report.render_csv(Stock([Item("A\r1", "x\ry", 1)]))
+        self.assertEqual(text, 'sku,quantity,name\n"A\r1",1,"x\ry"\n')
+        rows = list(csv.reader(io.StringIO(text, newline="")))
+        self.assertEqual(rows[1], ["A\r1", "1", "x\ry"])
+        self.assertNotIn("\r\n", text)
+
 
 if __name__ == "__main__":
     unittest.main()
