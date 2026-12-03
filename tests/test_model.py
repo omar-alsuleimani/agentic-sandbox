@@ -18,6 +18,10 @@ class StockTests(unittest.TestCase):
         self.assertEqual([i.sku for i in stock.find("STRASSE")], ["B"])
         self.assertEqual(stock.find("zzz"), [])
 
+    def test_find_composed_and_decomposed(self):
+        self.assertEqual(len(Stock([Item("D", "Café")]).find("café")), 1)
+        self.assertEqual(len(Stock([Item("D", "café")]).find("CAFÉ")), 1)
+
     def test_find_blank(self):
         for text in ("", " \t\n"):
             with self.assertRaises(ValueError):
