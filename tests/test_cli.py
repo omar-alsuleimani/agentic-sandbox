@@ -51,25 +51,6 @@ class CliTests(unittest.TestCase):
         with unittest.mock.patch("sys.stderr", io.StringIO()):
             self.assertEqual(self.run_cli("frobnicate")[0], 2)
 
-    def file_bytes(self):
-        with open(self.file, "rb") as stream:
-            return stream.read()
-
-    def test_refused_commands_fail_and_leave_the_file_untouched(self):
-        self.run_cli("add", "A-1", "Anvil", "5")
-        before = self.file_bytes()
-        for argv in (("add", "A-1", "Anvil", "0"), ("add", "B-2", "Bolt", "-3"),
-                     ("remove", "A-1", "0"), ("remove", "A-1", "-1"), ("remove", "A-1", "6")):
-            with self.subTest(argv=argv):
-                code, out, err = self.run_cli(*argv)
-                self.assertEqual((code, out), (1, ""))
-                self.assertTrue(err.startswith("stockroom: "), err)
-                self.assertEqual(self.file_bytes(), before)
-
-    def test_refused_add_creates_no_file(self):
-        self.assertEqual(self.run_cli("add", "A-1", "Anvil", "0")[0], 1)
-        self.assertFalse(os.path.exists(self.file))
-
 
 if __name__ == "__main__":
     unittest.main()

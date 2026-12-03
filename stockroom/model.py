@@ -17,11 +17,6 @@ class Item:
     quantity: int = 0
 
 
-def _check_quantity(quantity):
-    if type(quantity) is not int or quantity <= 0:
-        raise ValueError(f"quantity must be a positive whole number, not {quantity!r}")
-
-
 class Stock:
     """Items by SKU. A SKU is compared exactly as written."""
 
@@ -48,7 +43,6 @@ class Stock:
 
     def add(self, sku, name, quantity):
         """Add `quantity` of an item. A new SKU creates the item; a known one keeps its name."""
-        _check_quantity(quantity)
         if sku in self._items:
             self._items[sku].quantity += quantity
         else:
@@ -57,9 +51,6 @@ class Stock:
 
     def remove(self, sku, quantity):
         """Take `quantity` of an item out of stock."""
-        _check_quantity(quantity)
         item = self.get(sku)
-        if quantity > item.quantity:
-            raise InsufficientStock(f"only {item.quantity} of {sku} in stock, cannot remove {quantity}")
         item.quantity -= quantity
         return item

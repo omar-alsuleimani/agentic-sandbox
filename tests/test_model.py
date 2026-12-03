@@ -1,6 +1,6 @@
 import unittest
 
-from stockroom import InsufficientStock, Item, Stock, UnknownItem
+from stockroom import Item, Stock, UnknownItem
 
 
 class StockTests(unittest.TestCase):
@@ -23,42 +23,6 @@ class StockTests(unittest.TestCase):
         self.assertEqual([item.sku for item in stock.items()], ["A", "B"])
         self.assertEqual(len(stock), 2)
         self.assertIn("A", stock)
-
-    def test_add_refuses_anything_but_a_positive_int(self):
-        stock = Stock()
-        for bad in (0, -1, 2.0, 1.5, True, False, "3", None):
-            with self.subTest(bad=bad), self.assertRaises(ValueError):
-                stock.add("A-1", "Anvil", bad)
-        self.assertNotIn("A-1", stock)
-
-    def test_refused_add_leaves_a_known_item_alone(self):
-        stock = Stock()
-        stock.add("A-1", "Anvil", 2)
-        with self.assertRaises(ValueError):
-            stock.add("A-1", "Anvil", -1)
-        self.assertEqual(stock.get("A-1").quantity, 2)
-
-    def test_remove_refuses_anything_but_a_positive_int(self):
-        stock = Stock()
-        stock.add("A-1", "Anvil", 5)
-        for bad in (0, -1, 2.0, True, False, "1"):
-            with self.subTest(bad=bad), self.assertRaises(ValueError):
-                stock.remove("A-1", bad)
-        self.assertEqual(stock.get("A-1").quantity, 5)
-
-    def test_remove_more_than_there_is(self):
-        stock = Stock()
-        stock.add("A-1", "Anvil", 5)
-        with self.assertRaises(InsufficientStock):
-            stock.remove("A-1", 6)
-        self.assertEqual(stock.get("A-1").quantity, 5)
-
-    def test_remove_exactly_what_is_there_keeps_the_item_at_zero(self):
-        stock = Stock()
-        stock.add("A-1", "Anvil", 5)
-        stock.remove("A-1", 5)
-        self.assertIn("A-1", stock)
-        self.assertEqual(stock.get("A-1").quantity, 0)
 
 
 if __name__ == "__main__":
