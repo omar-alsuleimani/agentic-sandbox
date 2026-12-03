@@ -8,6 +8,12 @@ from .model import InsufficientStock, UnknownItem
 OK, FAILED, USAGE = 0, 1, 2
 
 
+def whole_number(text):
+    if not text.isascii() or not text.isdigit():
+        raise argparse.ArgumentTypeError(f"not a whole number, zero or more: {text!r}")
+    return int(text)
+
+
 def parser():
     top = argparse.ArgumentParser(prog="stockroom", description="Keep stock in a JSON file.")
     top.add_argument("--file", default="stock.json", help="the stock file (default: stock.json)")
@@ -20,7 +26,9 @@ def parser():
     remove.add_argument("sku")
     remove.add_argument("quantity", type=int)
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
-    commands.add_parser("report", help="print the stock report")
+    report_parser = commands.add_parser("report", help="print the stock report")
+    report_parser.add_argument("--low", type=whole_number, metavar="N",
+                               help="only list items with a quantity of N or less")
     return top
 
 
@@ -43,7 +51,7 @@ def main(argv=None, out=None, err=None):
             for item in stock.items():
                 out.write(f"{item.sku}\t{item.quantity}\t{item.name}\n")
         elif args.command == "report":
-            out.write(report.render(stock))
+            out.write(report.render(stock, args.low))
     except UnknownItem as exc:
         err.write(f"stockroom: no item with SKU {exc.args[0]}\n")
         return FAILED
