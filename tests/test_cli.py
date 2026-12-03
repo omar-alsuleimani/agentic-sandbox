@@ -31,6 +31,33 @@ class CliTests(unittest.TestCase):
         self.assertIn("1 of 2 item(s)", out)
         self.assertNotIn("Anvil", out)
 
+    def test_report_low_zero_lists_only_empty_items(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-2", "Bolt", "0")
+        self.run_cli("add", "C-3", "Clamp", "1")
+        self.run_cli("add", "D-4", "Drill", "0")
+        code, out, _ = self.run_cli("report", "--low", "0")
+        self.assertEqual(code, 0)
+        self.assertIn("Bolt", out)
+        self.assertIn("Drill", out)
+        self.assertNotIn("Anvil", out)
+        self.assertNotIn("Clamp", out)
+        self.assertEqual(out.splitlines()[-1], "TOTAL       0  2 of 4 item(s)")
+
+    def test_report_low_zero_with_no_empty_items(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        code, out, _ = self.run_cli("report", "--low", "0")
+        self.assertEqual(code, 0)
+        self.assertNotIn("Anvil", out)
+        self.assertEqual(out.splitlines()[-1], "TOTAL       0  0 of 1 item(s)")
+
+    def test_report_low_includes_items_exactly_at_threshold(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-2", "Bolt", "4")
+        code, out, _ = self.run_cli("report", "--low", "5")
+        self.assertEqual(code, 0)
+        self.assertEqual(out.splitlines()[-1], "TOTAL       9  2 of 2 item(s)")
+
     def test_report_low_invalid(self):
         for bad in ("-1", "x", "1.5"):
             self.assertEqual(self.run_cli("report", "--low", bad)[0], 2)
