@@ -34,17 +34,19 @@ def save(stock, path):
         temp = os.path.join(directory, f".{name}.{secrets.token_hex(6)}.tmp")
         try:
             # 0o666 lets the umask decide the permissions of a new file, as open(path, "w") does.
-            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+            # An existing file's mode is requested at creation so the temporary file is never
+            # more readable than the file it replaces, even before fchmod sets the exact bits.
+            fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666 if mode is None else mode)
             break
         except FileExistsError:
             continue
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            if mode is not None:
+                os.fchmod(stream.fileno(), mode)
             json.dump(data, stream, indent=2, ensure_ascii=False)
             stream.write("\n")
             stream.flush()
-            if mode is not None:
-                os.fchmod(stream.fileno(), mode)
             os.fsync(stream.fileno())
         os.replace(temp, path)
     except BaseException:

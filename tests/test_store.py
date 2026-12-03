@@ -71,6 +71,24 @@ class StoreTests(unittest.TestCase):
                 store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
                 self.assertEqual(stat.S_IMODE(os.stat(self.path).st_mode), mode)
 
+    def test_temporary_file_is_never_more_open_than_existing_file(self):
+        store.save(Stock(), self.path)
+        os.chmod(self.path, 0o600)
+        modes = []
+        real_dump = json.dump
+
+        def spy(obj, stream, *args, **kwargs):
+            modes.append(stat.S_IMODE(os.fstat(stream.fileno()).st_mode))
+            return real_dump(obj, stream, *args, **kwargs)
+
+        old = os.umask(0o022)
+        try:
+            with mock.patch("json.dump", side_effect=spy):
+                store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        finally:
+            os.umask(old)
+        self.assertEqual(modes, [0o600])
+
     def test_new_file_follows_umask(self):
         old = os.umask(0o027)
         try:
