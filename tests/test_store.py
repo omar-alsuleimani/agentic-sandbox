@@ -39,7 +39,7 @@ class StoreTests(unittest.TestCase):
             store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
         self.assertEqual(calls[0], "fsync")
         self.assertEqual(calls[1][0], "replace")
-        self.assertEqual(os.path.dirname(calls[1][1]), self.dir.name)
+        self.assertTrue(os.path.samefile(os.path.dirname(calls[1][1]), self.dir.name))
 
     def assert_failure_leaves_file(self, patch):
         store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
@@ -96,6 +96,25 @@ class StoreTests(unittest.TestCase):
         finally:
             os.umask(old)
         self.assertEqual(stat.S_IMODE(os.stat(self.path).st_mode), 0o640)
+
+    def test_save_through_symlink_updates_target(self):
+        target = os.path.join(self.dir.name, "shared", "stock.json")
+        os.mkdir(os.path.dirname(target))
+        store.save(Stock(), target)
+        os.chmod(target, 0o640)
+        os.symlink(target, self.path)
+        store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        self.assertTrue(os.path.islink(self.path))
+        self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
+        self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), 0o640)
+        self.assertEqual(sorted(os.listdir(os.path.dirname(target))), ["stock.json"])
+
+    def test_save_through_dangling_symlink_creates_target(self):
+        target = os.path.join(self.dir.name, "target.json")
+        os.symlink(target, self.path)
+        store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        self.assertTrue(os.path.islink(self.path))
+        self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
 
 
 if __name__ == "__main__":
