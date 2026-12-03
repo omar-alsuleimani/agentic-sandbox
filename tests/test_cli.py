@@ -32,6 +32,39 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("A-1", out)
         self.assertIn("1 of 2 item(s)", out)
 
+    def test_report_low_zero_lists_empty_items(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-2", "Bolt", "2")
+        self.run_cli("remove", "B-2", "2")
+        self.run_cli("add", "C-3", "Cog", "0")
+        code, out, _ = self.run_cli("report", "--low", "0")
+        self.assertEqual(code, 0)
+        self.assertEqual(out, "SKU       QTY  NAME\n"
+                              "B-2         0  Bolt\n"
+                              "C-3         0  Cog\n"
+                              "TOTAL       0  2 of 3 item(s)\n")
+
+    def test_report_low_zero_nothing_listed(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.assertEqual(self.run_cli("report", "--low", "0"),
+                         (0, "SKU       QTY  NAME\nTOTAL       0  0 of 1 item(s)\n", ""))
+
+    def test_report_low_threshold_is_inclusive(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-2", "Bolt", "6")
+        code, out, _ = self.run_cli("report", "--low", "5")
+        self.assertEqual(code, 0)
+        self.assertIn("A-1", out)
+        self.assertNotIn("B-2", out)
+        self.assertIn("TOTAL       5  1 of 2 item(s)", out)
+
+    def test_report_low_above_every_quantity_lists_all(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-2", "Bolt", "6")
+        code, out, _ = self.run_cli("report", "--low", "100")
+        self.assertEqual(code, 0)
+        self.assertIn("TOTAL      11  2 of 2 item(s)", out)
+
     def test_report_low_invalid(self):
         for bad in ("-1", "x", "1.5"):
             with unittest.mock.patch("sys.stderr", io.StringIO()):
