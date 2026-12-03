@@ -59,6 +59,22 @@ class CliTests(unittest.TestCase):
         with open(self.file, "rb") as f:
             self.assertEqual(f.read(), before)
 
+    def test_every_rename_failure_leaves_existing_file_untouched(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-2", "Bolt", "1")
+        with open(self.file, "rb") as f:
+            before = f.read()
+        cases = (("NOPE", "X"), ("NOPE", " "), ("NOPE", "B-2"), ("A-1", "B-2"), ("A-1", ""), ("A-1", "\t"))
+        for old, new in cases:
+            code, out, err = self.run_cli("rename", old, new)
+            self.assertEqual((code, out), (1, ""))
+            if old == "NOPE":
+                self.assertEqual(err, "stockroom: no item with SKU NOPE\n")
+            else:
+                self.assertTrue(err.startswith("stockroom: "))
+            with open(self.file, "rb") as f:
+                self.assertEqual(f.read(), before)
+
 
 if __name__ == "__main__":
     unittest.main()
