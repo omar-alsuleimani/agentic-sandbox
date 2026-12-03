@@ -25,10 +25,10 @@ class StockTests(unittest.TestCase):
         self.assertIn("A", stock)
 
     def test_find(self):
-        stock = Stock([Item("B", "Straße"), Item("C", "café chair"), Item("A", "Café table")])
+        stock = Stock([Item("B", "Stra\u00dfe"), Item("C", "cafe\u0301 chair"), Item("A", "Caf\u00e9 table")])
         self.assertEqual([i.sku for i in stock.find("STRASSE")], ["B"])
-        self.assertEqual([i.sku for i in stock.find("café")], ["A", "C"])
-        self.assertEqual([i.sku for i in stock.find("  CAFÉ ")], ["A", "C"])
+        self.assertEqual([i.sku for i in stock.find("cafe\u0301")], ["A", "C"])
+        self.assertEqual([i.sku for i in stock.find("  CAF\u00c9 ")], ["A", "C"])
         self.assertEqual(stock.find("zzz"), [])
 
     def test_find_blank(self):
