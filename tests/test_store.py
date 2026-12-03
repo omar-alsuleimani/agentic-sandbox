@@ -73,7 +73,7 @@ class StoreTests(unittest.TestCase):
                 path = os.path.join(self.dir.name, "s" * (length - 5) + ".json")
                 store.save(Stock([Item("A-1", "Anvil", 5)]), path)
                 self.assertEqual(len(store.load(path)), 1)
-        path = os.path.join(self.dir.name, "ü" * 127 + ".json"[:0])  # 254 bytes
+        path = os.path.join(self.dir.name, "ü" * 127)  # 254 bytes
         store.save(Stock(), path)
         self.assertTrue(os.path.exists(path))
 
