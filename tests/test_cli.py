@@ -23,6 +23,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("remove", "A-1", "2")[0], 0)
         self.assertEqual(self.run_cli("list"), (0, "A-1\t3\tAnvil\n", ""))
 
+    def test_report_csv_writes_line_feeds_without_translation(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        raw = io.BytesIO()
+        out = io.TextIOWrapper(raw, encoding="utf-8", newline="\r\n")  # as a Windows stdout translates
+        cli.main(["--file", self.file, "report", "--format", "csv"], out=out, err=io.StringIO())
+        out.flush()
+        self.assertEqual(raw.getvalue(), b"sku,quantity,name\nA-1,5,Anvil\n")
+
     def test_report_csv(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         self.assertEqual(self.run_cli("report", "--format", "csv"), (0, "sku,quantity,name\nA-1,5,Anvil\n", ""))

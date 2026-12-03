@@ -31,12 +31,13 @@ class ReportTests(unittest.TestCase):
         rows = list(csv.reader(io.StringIO(text, newline="")))
         self.assertEqual([r[2] for r in rows[1:]], names)
 
-    def test_csv_carriage_returns_become_line_feeds(self):
+    def test_csv_carriage_returns_round_trip(self):
         stock = Stock([Item("S\r1", "a\rb", 1), Item("S-2", "c\r\nd", 2)])
         text = report.render_csv(stock)
-        self.assertNotIn("\r", text)
         rows = list(csv.reader(io.StringIO(text, newline="")))
-        self.assertEqual(rows[1:], [["S\n1", "1", "a\nb"], ["S-2", "2", "c\nd"]])
+        self.assertEqual(rows[1:], [["S\r1", "1", "a\rb"], ["S-2", "2", "c\r\nd"]])
+        self.assertTrue(text.endswith('"\n') or text.endswith("\n"))
+        self.assertNotIn("\r\n", text.replace("c\r\nd", ""))  # only the field's own CRLF remains
 
 
 if __name__ == "__main__":

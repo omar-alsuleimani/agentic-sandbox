@@ -44,7 +44,12 @@ def main(argv=None, out=None, err=None):
             for item in stock.items():
                 out.write(f"{item.sku}\t{item.quantity}\t{item.name}\n")
         elif args.command == "report":
-            out.write(report.render_csv(stock) if args.format == "csv" else report.render(stock))
+            if args.format == "csv":
+                if hasattr(out, "reconfigure"):
+                    out.reconfigure(newline="\n")  # no LF to CRLF translation on Windows
+                out.write(report.render_csv(stock))
+            else:
+                out.write(report.render(stock))
     except UnknownItem as exc:
         err.write(f"stockroom: no item with SKU {exc.args[0]}\n")
         return FAILED
