@@ -1,4 +1,16 @@
 """The stock report."""
+import csv
+import io
+
+
+def render_csv(stock):
+    """The stock as CSV: a header row, then one row per item ordered by SKU. Rows end with a line feed."""
+    buffer = io.StringIO(newline="")
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(["sku", "quantity", "name"])
+    for item in stock.items():
+        writer.writerow([item.sku, item.quantity, item.name])
+    return buffer.getvalue()
 
 
 def render(stock):
