@@ -15,13 +15,21 @@ def parser():
     add = commands.add_parser("add", help="add a quantity of an item, creating the item if needed")
     add.add_argument("sku")
     add.add_argument("name")
-    add.add_argument("quantity", type=int)
+    add.add_argument("quantity")
     remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
     remove.add_argument("sku")
-    remove.add_argument("quantity", type=int)
+    remove.add_argument("quantity")
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
     commands.add_parser("report", help="print the stock report")
     return top
+
+
+def whole(text):
+    """`text` as an int; anything else is left as it is for the model to refuse."""
+    try:
+        return int(text)
+    except ValueError:
+        return text
 
 
 def main(argv=None, out=None, err=None):
@@ -34,10 +42,10 @@ def main(argv=None, out=None, err=None):
     stock = store.load(args.file)
     try:
         if args.command == "add":
-            stock.add(args.sku, args.name, args.quantity)
+            stock.add(args.sku, args.name, whole(args.quantity))
             store.save(stock, args.file)
         elif args.command == "remove":
-            stock.remove(args.sku, args.quantity)
+            stock.remove(args.sku, whole(args.quantity))
             store.save(stock, args.file)
         elif args.command == "list":
             for item in stock.items():
