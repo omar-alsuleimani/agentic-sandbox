@@ -27,6 +27,8 @@ def parser():
 
 def main(argv=None, out=None, err=None):
     """Run one command. Returns the exit status: 0 done, 1 the command failed, 2 it was not understood."""
+    if out is None and hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(newline="\n")  # no LF to CRLF translation on Windows
     out, err = out or sys.stdout, err or sys.stderr
     try:
         args = parser().parse_args(argv)

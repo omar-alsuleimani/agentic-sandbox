@@ -9,8 +9,13 @@ def render_csv(stock):
     writer = csv.writer(buffer, lineterminator="\n")
     writer.writerow(["sku", "quantity", "name"])
     for item in stock.items():
-        writer.writerow([item.sku, item.quantity, item.name])
+        writer.writerow([item.sku, item.quantity, _no_cr(item.name)])
     return buffer.getvalue()
+
+
+def _no_cr(text):
+    """Carriage returns never appear in the CSV, so CRLF and CR in a name become LF."""
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def render(stock):

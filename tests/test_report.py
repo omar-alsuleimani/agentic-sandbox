@@ -24,11 +24,16 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(report.render_csv(Stock()), "sku,quantity,name\n")
 
     def test_csv_quoting_round_trip(self):
-        names = ['a, b', 'say "hi"', 'two\nlines', 'x\r\ny']
+        names = ['a, b', 'say "hi"', 'two\nlines']
         text = report.render_csv(Stock([Item(f"S{i}", n, i) for i, n in enumerate(names)]))
         rows = list(csv.reader(io.StringIO(text, newline="")))
         self.assertEqual([r[2] for r in rows[1:]], names)
-        self.assertNotIn("\r", report.render_csv(Stock([Item("A", "a\nb", 1)])))
+
+    def test_csv_carriage_returns_become_line_feeds(self):
+        text = report.render_csv(Stock([Item("A", "x\r\ny", 1), Item("B", "p\rq", 2)]))
+        self.assertNotIn("\r", text)
+        rows = list(csv.reader(io.StringIO(text, newline="")))
+        self.assertEqual([r[2] for r in rows[1:]], ["x\ny", "p\nq"])
 
 
 if __name__ == "__main__":
