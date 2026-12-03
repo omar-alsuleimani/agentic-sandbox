@@ -130,6 +130,33 @@ class StoreTests(unittest.TestCase):
             os.umask(old)
         self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o640)
 
+    def test_umask_is_not_touched(self):
+        with mock.patch("os.umask", side_effect=AssertionError("umask used")):
+            store.save(Stock(), self.path)
+        self.assertEqual(len(store.load(self.path)), 0)
+
+    def test_save_through_symlink_updates_target(self):
+        target_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(target_dir.cleanup)
+        target = os.path.join(target_dir.name, "real.json")
+        store.save(Stock(), target)
+        os.chmod(target, 0o640)
+        os.symlink(target, self.path)
+        store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        self.assertTrue(os.path.islink(self.path))
+        self.assertEqual(len(store.load(target)), 1)
+        self.assertEqual(os.stat(target).st_mode & 0o777, 0o640)
+        self.assertEqual(os.listdir(self.dir.name), ["stock.json"])
+        self.assertEqual(os.listdir(target_dir.name), ["real.json"])
+
+    def test_save_through_dangling_symlink_creates_target(self):
+        target = os.path.join(self.dir.name, "real.json")
+        link = os.path.join(self.dir.name, "link.json")
+        os.symlink(target, link)
+        store.save(Stock([Item("A-1", "Anvil", 5)]), link)
+        self.assertTrue(os.path.islink(link))
+        self.assertEqual(len(store.load(target)), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
