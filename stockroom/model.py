@@ -1,4 +1,5 @@
 """Items and the stock that holds them."""
+import unicodedata
 from dataclasses import dataclass
 
 
@@ -15,6 +16,12 @@ class Item:
     sku: str
     name: str
     quantity: int = 0
+
+
+def _fold(text):
+    """`text` in a form that compares equal across case and composed or decomposed characters."""
+    nfd = unicodedata.normalize("NFD", text)
+    return unicodedata.normalize("NFD", nfd.casefold())
 
 
 class Stock:
@@ -48,6 +55,14 @@ class Stock:
         else:
             self._items[sku] = Item(sku, name, quantity)
         return self._items[sku]
+
+    def find(self, text):
+        """Items whose name contains `text`, ignoring case and composition, ordered by SKU."""
+        text = text.strip()
+        if not text:
+            raise ValueError("search text is empty")
+        needle = _fold(text)
+        return [item for item in self.items() if needle in _fold(item.name)]
 
     def remove(self, sku, quantity):
         """Take `quantity` of an item out of stock."""

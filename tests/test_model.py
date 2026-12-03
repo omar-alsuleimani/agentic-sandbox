@@ -10,6 +10,19 @@ class StockTests(unittest.TestCase):
         stock.add("A-1", "Ignored name", 3)
         self.assertEqual(stock.get("A-1"), Item("A-1", "Anvil", 5))
 
+    def test_find(self):
+        stock = Stock([Item("B", "Café Straße"), Item("A", "café table"), Item("C", "Anvil")])
+        self.assertEqual([i.sku for i in stock.find("  CAFÉ ")], ["A", "B"])
+        self.assertEqual([i.sku for i in stock.find("café")], ["A", "B"])
+        self.assertEqual([i.sku for i in Stock([Item("D", "Café")]).find("café")], ["D"])
+        self.assertEqual([i.sku for i in stock.find("STRASSE")], ["B"])
+        self.assertEqual(stock.find("zzz"), [])
+
+    def test_find_blank(self):
+        for text in ("", " \t\n"):
+            with self.assertRaises(ValueError):
+                Stock().find(text)
+
     def test_remove_decreases(self):
         stock = Stock([Item("A-1", "Anvil", 5)])
         self.assertEqual(stock.remove("A-1", 2).quantity, 3)
