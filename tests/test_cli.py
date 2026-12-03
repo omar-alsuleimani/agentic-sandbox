@@ -51,7 +51,8 @@ class CliTests(unittest.TestCase):
         self.run_cli("add", "A-1", "Anvil", "5")
         with open(self.file, "rb") as stream:
             before = stream.read()
-        for bad in ("2.0", "1.5", "True", "abc", "", "1e3", "0x10", "1_0", "5 ", "-1.5"):
+        for bad in ("2.0", "1.5", "True", "abc", "", "1e3", "0x10", "-1.5",
+                    "-abc", "--bad", "-1e3", "-0x10", "-1_0", "-", "-h"):
             for argv in (("add", "A-1", "Anvil", bad), ("add", "NEW", "New", bad), ("remove", "A-1", bad)):
                 with self.subTest(argv=argv):
                     code, out, err = self.run_cli(*argv)
@@ -59,6 +60,13 @@ class CliTests(unittest.TestCase):
                     self.assertTrue(err.startswith("stockroom: "))
                     with open(self.file, "rb") as stream:
                         self.assertEqual(stream.read(), before)
+
+    def test_every_form_int_reads_is_still_a_quantity(self):
+        for text, count in ((" 5", 5), ("1_0", 10), ("٢", 2), ("+3", 3), ("5\n", 5)):
+            with self.subTest(text=text):
+                self.assertEqual(self.run_cli("add", "A-1", "Anvil", text)[0], 0)
+                self.assertEqual(self.run_cli("remove", "A-1", text)[0], 0)
+        self.assertEqual(self.run_cli("list"), (0, "A-1\t0\tAnvil\n", ""))
 
     def test_a_command_line_that_is_not_understood(self):
         with unittest.mock.patch("sys.stderr", io.StringIO()):

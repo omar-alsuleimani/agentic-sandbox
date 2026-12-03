@@ -1,6 +1,5 @@
 """The command line: python3 -m stockroom --file FILE COMMAND ..."""
 import argparse
-import re
 import sys
 
 from . import report, store
@@ -8,16 +7,20 @@ from .model import InsufficientStock, UnknownItem
 
 OK, FAILED, USAGE = 0, 1, 2
 
+# add and remove take only positional arguments; with no option prefix, a quantity
+# such as "-abc" reaches the command's own checks instead of stopping in argparse.
+NO_OPTIONS = "\0"
+
 
 def parser():
     top = argparse.ArgumentParser(prog="stockroom", description="Keep stock in a JSON file.")
     top.add_argument("--file", default="stock.json", help="the stock file (default: stock.json)")
     commands = top.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    add = commands.add_parser("add", help="add a quantity of an item, creating the item if needed")
+    add = commands.add_parser("add", help="add a quantity of an item, creating the item if needed", prefix_chars=NO_OPTIONS)
     add.add_argument("sku")
     add.add_argument("name")
     add.add_argument("quantity")
-    remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
+    remove = commands.add_parser("remove", help="take a quantity of an item out of stock", prefix_chars=NO_OPTIONS)
     remove.add_argument("sku")
     remove.add_argument("quantity")
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
@@ -27,9 +30,10 @@ def parser():
 
 def whole_number(text):
     """The integer written in `text`; ValueError, so the command is refused, when it is not one."""
-    if not re.fullmatch(r"[+-]?[0-9]+", text):
-        raise ValueError(f"quantity must be a whole number greater than zero, not {text!r}")
-    return int(text)
+    try:
+        return int(text)
+    except ValueError:
+        raise ValueError(f"quantity must be a whole number greater than zero, not {text!r}") from None
 
 
 def main(argv=None, out=None, err=None):
