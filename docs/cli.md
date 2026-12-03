@@ -13,6 +13,7 @@ Exit status: 0 when the command was done, 1 when it failed (the reason is printe
 | `add SKU NAME QUANTITY` | Adds a quantity of an item. A new SKU creates the item; a known SKU keeps its name. |
 | `list` | Prints every item as SKU, quantity and name, separated by tabs, ordered by SKU. |
 | `remove SKU QUANTITY` | Takes a quantity of an item out of stock. |
+| `rename OLD NEW` | Gives the item with SKU `OLD` the SKU `NEW`; its name and quantity are kept. Fails if no item has SKU `OLD`, or if `NEW` is blank or already the SKU of another item. Renaming an item to its own SKU does nothing. |
 | `report` | Prints the stock report: one line per item, then a total line. |
 
 ## Options

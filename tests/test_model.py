@@ -24,6 +24,27 @@ class StockTests(unittest.TestCase):
         self.assertEqual(len(stock), 2)
         self.assertIn("A", stock)
 
+    def test_rename(self):
+        stock = Stock([Item("A", "a", 1), Item("C", "c", 2)])
+        item = stock.rename("A", "D")
+        self.assertEqual((item.sku, item.name, item.quantity), ("D", "a", 1))
+        self.assertEqual([i.sku for i in stock.items()], ["C", "D"])
+        self.assertNotIn("A", stock)
+
+    def test_rename_failures_change_nothing(self):
+        stock = Stock([Item("A", "a", 1), Item("B", "b", 2)])
+        with self.assertRaises(UnknownItem):
+            stock.rename("X", "Y")
+        for new in ("B", "", "  "):
+            with self.assertRaises(ValueError):
+                stock.rename("A", new)
+        self.assertEqual([(i.sku, i.name, i.quantity) for i in stock.items()], [("A", "a", 1), ("B", "b", 2)])
+
+    def test_rename_to_the_same_sku(self):
+        stock = Stock([Item("A", "a", 1)])
+        self.assertEqual(stock.rename("A", "A").sku, "A")
+        self.assertEqual(len(stock), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
