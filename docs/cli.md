@@ -20,3 +20,4 @@ Exit status: 0 when the command was done, 1 when it failed (the reason is printe
 | Command | Option | What it does |
 | --- | --- | --- |
 | every command | `--file FILE` | The stock file to read and write. |
+| `report` | `--format FORMAT` | `text` (the default) prints the aligned report; `csv` prints a header row `sku,quantity,name` and one row per item ordered by SKU, with no total row. Rows end with a line feed. Any other format is a usage error (exit status 2). |
