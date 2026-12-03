@@ -43,6 +43,25 @@ class CliTests(unittest.TestCase):
         code, out, err = self.run_cli("rename", "NOPE", "B")
         self.assertEqual((code, out, err), (1, "", "stockroom: no item with SKU NOPE\n"))
 
+    def test_rename_unknown_leaves_an_existing_file_alone(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        with open(self.file, "rb") as stream:
+            before = stream.read()
+        code, out, err = self.run_cli("rename", "NOPE", "B")
+        self.assertEqual((code, out, err), (1, "", "stockroom: no item with SKU NOPE\n"))
+        with open(self.file, "rb") as stream:
+            self.assertEqual(stream.read(), before)
+
+    def test_rename_to_the_same_sku_leaves_the_file_alone(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        with open(self.file, "rb") as stream:
+            before = stream.read().replace(b"\n", b"\r\n") + b"\r\n\r\n"
+        with open(self.file, "wb") as stream:
+            stream.write(before)
+        self.assertEqual(self.run_cli("rename", "A-1", "A-1"), (0, "", ""))
+        with open(self.file, "rb") as stream:
+            self.assertEqual(stream.read(), before)
+
     def test_rename_failures_leave_the_file_alone(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         self.run_cli("add", "B-1", "Bolt", "1")
