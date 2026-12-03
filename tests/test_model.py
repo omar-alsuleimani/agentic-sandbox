@@ -31,6 +31,24 @@ class StockTests(unittest.TestCase):
             self.assertEqual(stock.get("A").quantity, 5)
             self.assertNotIn("NEW", stock)
 
+    def test_positive_int_subclasses_are_quantities(self):
+        class Quantity(int):
+            pass
+
+        class Flag(int):
+            pass
+
+        stock = Stock()
+        stock.add("A", "Anvil", Quantity(2))
+        stock.add("A", "Anvil", Flag(1))
+        self.assertEqual(stock.remove("A", Quantity(1)).quantity, 2)
+        self.assertIs(type(stock.get("A").quantity), int)
+        for bad in (Quantity(0), Quantity(-2)):
+            with self.assertRaises(ValueError):
+                stock.add("A", "Anvil", bad)
+            with self.assertRaises(ValueError):
+                stock.remove("A", bad)
+
     def test_remove_more_than_there_is(self):
         stock = Stock([Item("A", "Anvil", 5)])
         with self.assertRaises(InsufficientStock):
