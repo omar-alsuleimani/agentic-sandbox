@@ -63,6 +63,36 @@ class FindTests(unittest.TestCase):
     def test_match_may_start_at_a_combining_mark(self):
         self.assertEqual(self.names(self.stock("áb"), "́b"), ["áb"])
 
+    def test_search_marks_are_kept_and_contiguous(self):
+        for name, text in [
+            ("ab", "́b"),
+            ("xb", "́b"),
+            ("abc", "́"),
+            ("àb", "́b"),
+            ("áb", "̀b"),
+            ("̀a", "́a"),
+            ("á̀", "à"),
+            ("á̀b", "́b"),
+            ("á̀b", "̀́"),
+            ("é", "ȩ"),
+        ]:
+            with self.subTest(name=name, text=text):
+                self.assertEqual(self.names(self.stock(name), text), [])
+
+    def test_reordered_marks_of_different_classes_match(self):
+        for name, text in [
+            ("á̀", "̀"),
+            ("ȩ́", "é"),
+            ("ȩ́", "é"),
+            ("ȩ́x", "̧x"),
+            ("á̀b", "̀b"),
+            ("á̀", "́"),
+            ("̀a", "̀a"),
+            ("áb", "́b"),
+        ]:
+            with self.subTest(name=name, text=text):
+                self.assertEqual(self.names(self.stock(name), text), [name])
+
     def test_strips_white_space(self):
         self.assertEqual(self.names(self.stock("Anvil"), "  nvi\t"), ["Anvil"])
 
