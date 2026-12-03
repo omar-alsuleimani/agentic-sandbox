@@ -1,5 +1,6 @@
 """The command line: python3 -m stockroom --file FILE COMMAND ..."""
 import argparse
+import re
 import sys
 
 from . import report, store
@@ -9,13 +10,11 @@ OK, FAILED, USAGE = 0, 1, 2
 
 
 def whole_number(text):
-    try:
-        number = int(text)
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"not a whole number: {text}")
-    if number < 0:
+    if re.fullmatch(r"-[0-9]+", text):
         raise argparse.ArgumentTypeError(f"must be zero or more: {text}")
-    return number
+    if not re.fullmatch(r"[0-9]+", text):
+        raise argparse.ArgumentTypeError(f"not a whole number: {text}")
+    return int(text)
 
 
 def parser():
