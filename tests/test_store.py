@@ -105,6 +105,27 @@ class StoreTests(unittest.TestCase):
         self.assertTrue(os.path.islink(self.path))
         self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
 
+    def test_paths_the_file_system_rejects_still_fail(self):
+        store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        with open(self.path, "rb") as stream:
+            before = stream.read()
+        name = os.path.basename(self.path)
+        os.symlink(name, os.path.join(self.dir.name, "link"))
+        for bad in (self.path + "/", self.path + "/child", self.dir.name + "/missing/../" + name,
+                    self.path + "/../" + name, self.dir.name + "/link/", self.dir.name + "/link/../" + name):
+            with self.subTest(path=bad):
+                with self.assertRaises(OSError):
+                    store.save(Stock(), bad)
+                with open(self.path, "rb") as stream:
+                    self.assertEqual(stream.read(), before)
+                self.assertEqual(sorted(os.listdir(self.dir.name)), ["link", name])
+
+    def test_symlink_loop_fails(self):
+        os.symlink("loop", os.path.join(self.dir.name, "loop"))
+        with self.assertRaises(OSError):
+            store.save(Stock(), os.path.join(self.dir.name, "loop"))
+        self.assertEqual(os.listdir(self.dir.name), ["loop"])
+
     def _replace_source_dir(self, path):
         sources = []
         real_replace = os.replace

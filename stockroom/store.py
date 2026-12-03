@@ -1,4 +1,5 @@
 """Reading and writing a stock file."""
+import errno
 import json
 import os
 import secrets
@@ -21,9 +22,22 @@ def load(path):
     return Stock(Item(row["sku"], row["name"], row["quantity"]) for row in data["items"])
 
 
+def _follow_links(path):
+    """`path` with symbolic links in its last component followed.
+
+    The path is otherwise left as it is, so the file system alone decides what
+    "..", a trailing slash or a component that is not a directory mean.
+    """
+    for _ in range(40):
+        if not os.path.islink(path):
+            return path
+        path = os.path.join(os.path.dirname(path), os.readlink(path))
+    raise OSError(errno.ELOOP, os.strerror(errno.ELOOP), path)
+
+
 def save(stock, path):
     """Write `stock` to the file at `path`, or at the file a symbolic link at `path` leads to."""
-    path = os.path.realpath(path)
+    path = _follow_links(path)
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
     try:
