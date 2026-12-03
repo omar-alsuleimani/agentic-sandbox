@@ -29,6 +29,19 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("TOTAL", out)
 
+    def test_report_low(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        self.run_cli("add", "B-2", "Bolt", "1")
+        code, out, _ = self.run_cli("report", "--low", "1")
+        self.assertEqual(code, 0)
+        self.assertTrue(out.endswith("TOTAL       1  1 of 2 item(s)\n"))
+        self.assertNotIn("Anvil", out)
+
+    def test_report_low_invalid(self):
+        for bad in ("-1", "x", "1.5", ""):
+            with unittest.mock.patch("sys.stderr", io.StringIO()):
+                self.assertEqual(self.run_cli("report", "--low", bad)[0], 2, bad)
+
     def test_unknown_item_fails_with_a_message(self):
         code, out, err = self.run_cli("remove", "NOPE", "1")
         self.assertEqual((code, out), (1, ""))
