@@ -9,10 +9,9 @@ OK, FAILED, USAGE = 0, 1, 2
 
 
 def whole_number(text):
-    value = int(text)
-    if value < 0:
-        raise argparse.ArgumentTypeError(f"{text} is negative")
-    return value
+    if not (text.isascii() and text.isdigit()):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a whole number, zero or more")
+    return int(text)
 
 
 def parser():

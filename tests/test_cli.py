@@ -32,7 +32,7 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("Anvil", out)
 
     def test_report_low_rejects_bad_values(self):
-        for bad in ("-1", "x", "1.5"):
+        for bad in ("-1", "x", "1.5", "1_0", " 1", "+1", "", "١"):
             with unittest.mock.patch("sys.stderr", io.StringIO()):
                 self.assertEqual(self.run_cli("report", "--low", bad)[0], 2)
 
