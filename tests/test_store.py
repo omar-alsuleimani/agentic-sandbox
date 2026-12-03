@@ -31,35 +31,57 @@ class StoreTests(unittest.TestCase):
     def _stock(self):
         return Stock([Item("A-1", "Anvil", 5)])
 
-    def test_save_order_content_and_temp_location(self):
+    def test_save_syncs_the_temp_file_before_putting_it_in_place(self):
+        real_dir = os.path.join(self.dir.name, "real")
+        os.mkdir(real_dir)
+        target = os.path.join(real_dir, "stock.json")
+        link = os.path.join(self.dir.name, "link.json")
+        os.symlink(target, link)
+        # (argument form, path given, directory the stock file really lives in)
+        cases = [(make, self.path, self.dir.name) for make in (str, os.fsencode, pathlib.Path)]
+        cases.append((str, link, real_dir))
         events = []
         real_fsync, real_replace = os.fsync, os.replace
 
+        def identity(st):
+            return st.st_dev, st.st_ino
+
         def fsync(fd):
-            # What a reader of the file sees at this point: everything flushed.
-            temps = [n for n in os.listdir(self.dir.name) if n != "stock.json"]
-            self.assertEqual(len(temps), 1)
-            with open(os.path.join(self.dir.name, temps[0]), "rb") as stream:
-                events.append(("fsync", stream.read()))
+            # Which file the descriptor is, and what is in it by now: everything flushed.
+            st = os.fstat(fd)
+            with open(self.temp_path(directory, st), "rb") as stream:
+                events.append(("fsync", identity(st), stream.read()))
             real_fsync(fd)
 
         def replace(src, dst):
-            with open(src, "rb") as stream:
-                events.append(("replace", os.path.dirname(os.path.abspath(src)), stream.read()))
+            events.append(("replace", identity(os.stat(src)), os.path.dirname(os.path.abspath(os.fsdecode(src))),
+                           os.path.realpath(os.fsdecode(dst))))
             real_replace(src, dst)
 
-        for make in (str, os.fsencode, pathlib.Path):
-            with self.subTest(make=make):
+        for make, path, directory in cases:
+            with self.subTest(make=make, path=path):
                 events.clear()
                 with mock.patch("os.fsync", fsync), mock.patch("os.replace", replace):
-                    store.save(self._stock(), make(self.path))
-                with open(self.path, "rb") as stream:
-                    final = stream.read()
+                    store.save(self._stock(), make(path))
                 self.assertEqual([e[0] for e in events], ["fsync", "replace"])
-                self.assertEqual(events[0][1], final)
-                self.assertEqual(os.path.realpath(os.fsdecode(events[1][1])), os.path.realpath(self.dir.name))
-                self.assertEqual(events[1][2], final)
-                self.assertEqual(os.listdir(self.dir.name), ["stock.json"])
+                (_, synced, content), (_, src, src_dir, dst) = events
+                self.assertEqual(synced, src)  # the file synced is the one put in place
+                self.assertEqual(src_dir, os.path.realpath(directory))
+                self.assertEqual(dst, os.path.realpath(path))
+                with open(path, "rb") as stream:
+                    self.assertEqual(content, stream.read())
+                self.assertEqual(identity(os.stat(path)), synced)
+                self.assertEqual(sorted(os.listdir(directory)), ["stock.json"] if directory == real_dir
+                                 else ["link.json", "real", "stock.json"])
+
+    def temp_path(self, directory, st):
+        """The file in `directory` with the identity of `st`."""
+        for name in os.listdir(directory):
+            candidate = os.path.join(directory, name)
+            if os.path.lexists(candidate) and not os.path.islink(candidate) and \
+                    (os.stat(candidate).st_dev, os.stat(candidate).st_ino) == (st.st_dev, st.st_ino):
+                return candidate
+        self.fail("the synced descriptor is not a file in the stock file's directory")
 
     def test_bytes_and_pathlike_paths(self):
         for make in (os.fsencode, pathlib.Path):
