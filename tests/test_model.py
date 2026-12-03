@@ -27,7 +27,7 @@ class StockTests(unittest.TestCase):
 
 class FindTests(unittest.TestCase):
     def setUp(self):
-        self.stock = Stock([Item("B", "Café table"), Item("A", "Straße sign"), Item("C", "Café mug")])
+        self.stock = Stock([Item("B", "Caf\u00e9 table"), Item("A", "Stra\u00dfe sign"), Item("C", "Cafe\u0301 mug")])
 
     def skus(self, text):
         return [i.sku for i in self.stock.find(text)]
@@ -39,8 +39,8 @@ class FindTests(unittest.TestCase):
         self.assertEqual(self.skus("STRASSE"), ["A"])
 
     def test_composition_ignored(self):
-        self.assertEqual(self.skus("café"), ["B", "C"])
-        self.assertEqual(self.skus("CAFÉ"), ["B", "C"])
+        self.assertEqual(self.skus("cafe\u0301"), ["B", "C"])
+        self.assertEqual(self.skus("CAF\u00c9"), ["B", "C"])
 
     def test_outer_white_space_ignored(self):
         self.assertEqual(self.skus("  sign\n"), ["A"])
