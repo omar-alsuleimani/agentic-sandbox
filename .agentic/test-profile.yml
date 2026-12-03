@@ -1,0 +1,3 @@
+focused: sh check.sh
+smoke: sh check.sh
+full: sh check.sh
