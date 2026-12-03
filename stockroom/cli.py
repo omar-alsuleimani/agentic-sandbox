@@ -1,5 +1,6 @@
 """The command line: python3 -m stockroom --file FILE COMMAND ..."""
 import argparse
+import re
 import sys
 
 from . import report, store
@@ -16,6 +17,10 @@ def quantity(text):
         return text
 
 
+# Only -h and --help are options of add and remove; any other dash-led word is a quantity to refuse.
+NOT_AN_OPTION = re.compile(r"^-(?!h$|-help$).+")
+
+
 def parser():
     top = argparse.ArgumentParser(prog="stockroom", description="Keep stock in a JSON file.")
     top.add_argument("--file", default="stock.json", help="the stock file (default: stock.json)")
@@ -27,6 +32,8 @@ def parser():
     remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
     remove.add_argument("sku")
     remove.add_argument("quantity", type=quantity)
+    for command in (add, remove):
+        command._negative_number_matcher = NOT_AN_OPTION
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
     commands.add_parser("report", help="print the stock report")
     return top
