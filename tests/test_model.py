@@ -16,7 +16,16 @@ class StockTests(unittest.TestCase):
         self.assertEqual([i.sku for i in stock.find("café")], ["A"])
         self.assertEqual([i.sku for i in stock.find("  \u00e9 T ")], ["A"])
         self.assertEqual([i.sku for i in stock.find("A")], ["A", "B", "C"])
-        self.assertEqual(stock.find("cafe"), [])
+        self.assertEqual([i.sku for i in stock.find("cafe")], ["A"])
+
+    def test_find_matches_literal_substrings_before_combining_marks(self):
+        for name in ("Café", "Café"):
+            stock = Stock([Item("A", name), Item("B", "Nope")])
+            for text in ("Cafe", "caf", "CAFÉ", "Café", "fe"):
+                self.assertEqual([i.sku for i in stock.find(text)], ["A"], (name, text))
+        stock = Stock([Item("A", "Straße"), Item("B", "Niño")])
+        self.assertEqual([i.sku for i in stock.find("nin")], ["B"])
+        self.assertEqual([i.sku for i in stock.find("STRASS")], ["A"])
 
     def test_find_decomposed_name(self):
         stock = Stock([Item("A", "Café")])

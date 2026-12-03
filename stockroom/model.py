@@ -24,17 +24,6 @@ def _fold(text):
     return unicodedata.normalize("NFD", nfd.casefold())
 
 
-def _contains(haystack, needle):
-    """Whether `needle` is in `haystack`, without cutting a letter off from its combining marks."""
-    start = haystack.find(needle)
-    while start != -1:
-        end = start + len(needle)
-        if end == len(haystack) or not unicodedata.combining(haystack[end]):
-            return True
-        start = haystack.find(needle, start + 1)
-    return False
-
-
 class Stock:
     """Items by SKU. A SKU is compared exactly as written."""
 
@@ -72,7 +61,7 @@ class Stock:
         needle = _fold(text.strip())
         if not needle:
             raise ValueError("nothing to search for")
-        return [item for item in self.items() if _contains(_fold(item.name), needle)]
+        return [item for item in self.items() if needle in _fold(item.name)]
 
     def remove(self, sku, quantity):
         """Take `quantity` of an item out of stock."""
