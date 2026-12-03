@@ -49,6 +49,76 @@ class StoreTests(unittest.TestCase):
             store.save(Stock(), self.path)
         self.assertEqual(calls, ["fsync", "replace"])
 
+    def test_temp_file_is_in_the_directory_and_flushed_at_fsync(self):
+        seen = {}
+        real_replace = os.replace
+
+        def fsync(fd):
+            seen["files"] = [n for n in os.listdir(self.dir.name) if n != "stock.json"]
+            with open(os.path.join(self.dir.name, seen["files"][0]), "rb") as temp:
+                seen["content"] = temp.read()
+
+        def replace(src, dst):
+            seen["src"] = src
+            real_replace(src, dst)
+
+        with mock.patch("stockroom.store.os.fsync", side_effect=fsync), \
+                mock.patch("stockroom.store.os.replace", side_effect=replace):
+            store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+        self.assertEqual(len(seen["files"]), 1)
+        self.assertEqual(os.path.dirname(seen["src"]), self.dir.name)
+        self.assertEqual(os.path.basename(seen["src"]), seen["files"][0])
+        self.assertEqual(json.loads(seen["content"])["items"][0]["sku"], "A-1")
+        with open(self.path, "rb") as stream:
+            self.assertEqual(stream.read(), seen["content"])
+
+    def _assert_saved_through(self, link, target):
+        store.save(Stock([Item("A-1", "Anvil", 5)]), link)
+        self.assertTrue(os.path.islink(link))
+        self.assertEqual(store.load(target).items(), [Item("A-1", "Anvil", 5)])
+
+    def test_save_follows_symlink(self):
+        target = os.path.join(self.dir.name, "real.json")
+        store.save(Stock(), target)
+        os.chmod(target, 0o600)
+        os.symlink(target, self.path)
+        self._assert_saved_through(self.path, target)
+        self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), 0o600)
+
+    def test_save_follows_chain_of_symlinks(self):
+        target = os.path.join(self.dir.name, "real.json")
+        store.save(Stock(), target)
+        os.symlink("real.json", os.path.join(self.dir.name, "mid.json"))
+        os.symlink("mid.json", self.path)
+        self._assert_saved_through(self.path, target)
+
+    def test_save_follows_relative_link_into_other_directory(self):
+        other = os.path.join(self.dir.name, "other")
+        os.mkdir(other)
+        target = os.path.join(other, "real.json")
+        os.symlink(os.path.join("other", "real.json"), self.path)
+        self._assert_saved_through(self.path, target)
+        self.assertEqual(sorted(os.listdir(other)), ["real.json"])
+        self.assertEqual(sorted(os.listdir(self.dir.name)), ["other", "stock.json"])
+
+    def test_save_follows_dangling_symlink(self):
+        target = os.path.join(self.dir.name, "new.json")
+        os.symlink(target, self.path)
+        self._assert_saved_through(self.path, target)
+
+    def test_failed_save_through_symlink_keeps_target(self):
+        target = os.path.join(self.dir.name, "real.json")
+        store.save(Stock([Item("A-1", "Anvil", 5)]), target)
+        os.symlink(target, self.path)
+        with open(target, "rb") as stream:
+            before = stream.read()
+        with mock.patch("stockroom.store.os.replace", side_effect=OSError("boom")):
+            with self.assertRaises(OSError):
+                store.save(Stock(), self.path)
+        with open(target, "rb") as stream:
+            self.assertEqual(stream.read(), before)
+        self.assertEqual(sorted(os.listdir(self.dir.name)), ["real.json", "stock.json"])
+
     def test_existing_permissions_are_kept(self):
         for mode in (0o600, 0o640):
             with self.subTest(mode=oct(mode)):
