@@ -14,6 +14,32 @@ class StockTests(unittest.TestCase):
         stock = Stock([Item("A-1", "Anvil", 5)])
         self.assertEqual(stock.remove("A-1", 2).quantity, 3)
 
+    def named(self, *names):
+        return Stock([Item(f"S-{i}", name) for i, name in enumerate(names)])
+
+    def test_find_substring_ordered_by_sku(self):
+        stock = Stock([Item("B", "Big anvil"), Item("A", "Anvil"), Item("C", "Nail")])
+        self.assertEqual([i.sku for i in stock.find("anvil")], ["A", "B"])
+
+    def test_find_case_in_every_script(self):
+        self.assertEqual(len(self.named("Straße").find("STRASSE")), 1)
+        self.assertEqual(len(self.named("ΣΊΣΥΦΟΣ").find("σίσυφος")), 1)
+
+    def test_find_composition(self):
+        self.assertEqual(len(self.named("Caf\u00e9").find("cafe\u0301")), 1)
+        self.assertEqual(len(self.named("Cafe\u0301").find("caf\u00e9")), 1)
+
+    def test_find_base_letter_does_not_match_accented(self):
+        self.assertEqual(len(self.named("Cafe\u0301").find("caf\u00e9")), 1)
+
+    def test_find_ignores_surrounding_whitespace(self):
+        self.assertEqual(len(self.named("Anvil").find("  anvil\t")), 1)
+
+    def test_find_blank_raises(self):
+        for text in ("", "  \t\n"):
+            with self.assertRaises(ValueError):
+                Stock().find(text)
+
     def test_unknown_item(self):
         with self.assertRaises(UnknownItem):
             Stock().remove("NOPE", 1)

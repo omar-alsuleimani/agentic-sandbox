@@ -1,4 +1,5 @@
 """Items and the stock that holds them."""
+import unicodedata
 from dataclasses import dataclass
 
 
@@ -15,6 +16,23 @@ class Item:
     sku: str
     name: str
     quantity: int = 0
+
+
+def _fold(text):
+    """`text` in a form that compares equal whatever its case or composition."""
+    nfd = unicodedata.normalize("NFD", text)
+    return unicodedata.normalize("NFD", nfd.casefold())
+
+
+def _contains(haystack, needle):
+    """Whether `needle` occurs in `haystack` without ending inside a letter's combining marks."""
+    start = haystack.find(needle)
+    while start != -1:
+        end = start + len(needle)
+        if end == len(haystack) or not unicodedata.combining(haystack[end]):
+            return True
+        start = haystack.find(needle, start + 1)
+    return False
 
 
 class Stock:
@@ -48,6 +66,13 @@ class Stock:
         else:
             self._items[sku] = Item(sku, name, quantity)
         return self._items[sku]
+
+    def find(self, text):
+        """The items whose name contains `text`, ordered by SKU. Case and composition are ignored."""
+        needle = _fold(text.strip())
+        if not needle:
+            raise ValueError("nothing to search for")
+        return [item for item in self.items() if _contains(_fold(item.name), needle)]
 
     def remove(self, sku, quantity):
         """Take `quantity` of an item out of stock."""
