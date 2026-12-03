@@ -43,12 +43,15 @@ def save(stock, path):
         except FileExistsError:
             continue
     try:
-        if mode is not None:
-            os.chmod(temp, mode)
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            if mode is not None:
+                os.chmod(temp, mode)
             json.dump(data, stream, indent=2, ensure_ascii=False)
             stream.write("\n")
             stream.flush()
+            if mode is not None:
+                # Writing clears setuid and setgid bits; put the original mode back.
+                os.chmod(temp, mode)
             os.fsync(stream.fileno())
         os.replace(temp, path)
     except BaseException:

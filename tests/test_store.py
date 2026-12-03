@@ -1,5 +1,6 @@
 import json
 import os
+import stat
 import tempfile
 import unittest
 from unittest import mock
@@ -135,6 +136,74 @@ class StoreTests(unittest.TestCase):
                     store.save(Stock(), self.path)
                 self.assertEqual(modes, [mode])
                 self.assertEqual(os.stat(self.path).st_mode & 0o777, mode)
+
+    @unittest.skipIf(os.name == "nt", "POSIX permission bits")
+    def test_special_permission_bits_are_kept(self):
+        for mode in (0o4600, 0o2640, 0o6750, 0o1644):
+            with self.subTest(mode=oct(mode)):
+                store.save(Stock(), self.path)
+                try:
+                    os.chmod(self.path, mode)
+                except OSError:
+                    continue  # this system does not allow the bit here
+                if stat.S_IMODE(os.stat(self.path).st_mode) != mode:
+                    continue
+                store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+                self.assertEqual(stat.S_IMODE(os.stat(self.path).st_mode), mode)
+
+    @unittest.skipIf(os.name == "nt", "POSIX permission bits")
+    def test_special_bits_cleared_by_writing_are_restored(self):
+        # Some file systems refuse special bits, so fake the existing file's mode and
+        # check that the last thing done to the temporary file's mode is the original.
+        store.save(Stock(), self.path)
+        real_stat, real_chmod, real_dump = os.stat, os.chmod, json.dump
+        events = []
+
+        for mode in (0o4600, 0o2640, 0o6750, 0o1644):
+            with self.subTest(mode=oct(mode)):
+                events.clear()
+
+                def fake_stat(path, *args, **kwargs):
+                    result = real_stat(path, *args, **kwargs)
+                    if path == os.path.realpath(self.path):
+                        return os.stat_result((stat.S_IFREG | mode,) + tuple(result)[1:])
+                    return result
+
+                def chmod(path, new_mode):
+                    events.append(("chmod", new_mode))
+                    real_chmod(path, new_mode & 0o777)
+
+                def dump(*args, **kwargs):
+                    events.append(("write",))
+                    real_dump(*args, **kwargs)
+
+                with mock.patch("os.stat", fake_stat), mock.patch("os.chmod", chmod), \
+                        mock.patch("json.dump", dump):
+                    store.save(Stock([Item("A-1", "Anvil", 5)]), self.path)
+                self.assertEqual(events, [("chmod", mode), ("write",), ("chmod", mode)])
+
+    @unittest.skipUnless(os.path.isdir("/dev/fd"), "needs /dev/fd")
+    def test_failed_save_closes_its_descriptor(self):
+        store.save(Stock(), self.path)
+        before = len(os.listdir("/dev/fd"))
+        real_chmod = os.chmod
+        calls = []
+
+        def second_chmod_fails(path, mode):
+            calls.append(path)
+            if len(calls) % 2 == 0:
+                raise OSError("boom")
+            real_chmod(path, mode)
+
+        for target, side_effect in (("os.chmod", OSError("boom")), ("json.dump", OSError("boom")),
+                                    ("os.fsync", OSError("boom")), ("os.chmod", second_chmod_fails)):
+            with self.subTest(target=target):
+                for _ in range(5):
+                    with mock.patch(target, side_effect=side_effect):
+                        with self.assertRaises(OSError):
+                            store.save(Stock(), self.path)
+                self.assertEqual(len(os.listdir("/dev/fd")), before)
+                self.assertEqual(os.listdir(self.dir.name), ["stock.json"])
 
     @unittest.skipIf(os.name == "nt", "POSIX permission bits")
     def test_existing_file_keeps_permissions(self):
