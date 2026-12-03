@@ -1,5 +1,6 @@
 """The command line: python3 -m stockroom --file FILE COMMAND ..."""
 import argparse
+import re
 import sys
 
 from . import report, store
@@ -15,13 +16,20 @@ def parser():
     add = commands.add_parser("add", help="add a quantity of an item, creating the item if needed")
     add.add_argument("sku")
     add.add_argument("name")
-    add.add_argument("quantity", type=int)
+    add.add_argument("quantity")
     remove = commands.add_parser("remove", help="take a quantity of an item out of stock")
     remove.add_argument("sku")
-    remove.add_argument("quantity", type=int)
+    remove.add_argument("quantity")
     commands.add_parser("list", help="print every item as SKU, quantity and name, separated by tabs")
     commands.add_parser("report", help="print the stock report")
     return top
+
+
+def whole_number(text):
+    """A quantity argument as an int; anything else is refused like any other bad quantity."""
+    if not re.fullmatch(r"[+-]?[0-9]+", text):
+        raise ValueError(f"quantity must be a positive whole number, not {text!r}")
+    return int(text)
 
 
 def main(argv=None, out=None, err=None):
@@ -34,10 +42,10 @@ def main(argv=None, out=None, err=None):
     stock = store.load(args.file)
     try:
         if args.command == "add":
-            stock.add(args.sku, args.name, args.quantity)
+            stock.add(args.sku, args.name, whole_number(args.quantity))
             store.save(stock, args.file)
         elif args.command == "remove":
-            stock.remove(args.sku, args.quantity)
+            stock.remove(args.sku, whole_number(args.quantity))
             store.save(stock, args.file)
         elif args.command == "list":
             for item in stock.items():

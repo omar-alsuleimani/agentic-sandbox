@@ -36,6 +36,19 @@ class CliTests(unittest.TestCase):
                 with open(self.file, "rb") as stream:
                     self.assertEqual(stream.read(), before)
 
+    def test_quantities_that_are_not_whole_numbers_are_refused(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        with open(self.file, "rb") as stream:
+            before = stream.read()
+        for bad in ("2.0", "1.5", "abc", "1e3", "", " 2", "1_0", "True"):
+            for argv in (("add", "A-1", "Anvil", bad), ("add", "N-1", "New", bad), ("remove", "A-1", bad)):
+                with self.subTest(argv=argv):
+                    code, out, err = self.run_cli(*argv)
+                    self.assertEqual((code, out), (1, ""))
+                    self.assertTrue(err.startswith("stockroom: "))
+                    with open(self.file, "rb") as stream:
+                        self.assertEqual(stream.read(), before)
+
     def test_report(self):
         self.run_cli("add", "A-1", "Anvil", "5")
         code, out, _ = self.run_cli("report")
