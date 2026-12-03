@@ -6,6 +6,8 @@
 
 Exit status: 0 when the command was done, 1 when it failed (the reason is printed on standard error), 2 when the command line was not understood.
 
+A QUANTITY is a whole number greater than zero. `remove` never takes more than is in stock. A refused `add` or `remove` exits with status 1 and leaves the stock file untouched.
+
 ## Commands
 
 | Command | What it does |

@@ -34,6 +34,19 @@ class CliTests(unittest.TestCase):
         self.assertEqual((code, out), (1, ""))
         self.assertEqual(err, "stockroom: no item with SKU NOPE\n")
 
+    def test_refused_quantities_fail_and_leave_the_file_alone(self):
+        self.run_cli("add", "A-1", "Anvil", "5")
+        with open(self.file, "rb") as stream:
+            before = stream.read()
+        for argv in (("add", "A-1", "Anvil", "0"), ("add", "NEW", "New", "-2"),
+                     ("remove", "A-1", "0"), ("remove", "A-1", "-1"), ("remove", "A-1", "6")):
+            with self.subTest(argv=argv):
+                code, out, err = self.run_cli(*argv)
+                self.assertEqual((code, out), (1, ""))
+                self.assertTrue(err.startswith("stockroom: "), err)
+                with open(self.file, "rb") as stream:
+                    self.assertEqual(stream.read(), before)
+
     def test_a_command_line_that_is_not_understood(self):
         with unittest.mock.patch("sys.stderr", io.StringIO()):
             self.assertEqual(self.run_cli("frobnicate")[0], 2)
