@@ -46,7 +46,9 @@ class CliTests(unittest.TestCase):
         self.run_cli("add", "A-1", "Anvil", "5")
         before = self.file_bytes()
         for argv in (("add", "A-1", "Anvil", "0"), ("add", "B-2", "Bolt", "-3"),
-                     ("remove", "A-1", "0"), ("remove", "A-1", "-1"), ("remove", "A-1", "6")):
+                     ("remove", "A-1", "0"), ("remove", "A-1", "-1"), ("remove", "A-1", "6"),
+                     ("add", "A-1", "Anvil", "2.0"), ("add", "B-2", "Bolt", "abc"),
+                     ("remove", "A-1", "2.0"), ("remove", "A-1", "True")):
             with self.subTest(argv=argv):
                 code, out, err = self.run_cli(*argv)
                 self.assertEqual((code, out), (1, ""))
