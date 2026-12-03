@@ -39,6 +39,12 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(stream.read(), before)
         self.assertEqual(os.listdir(self.dir.name), ["stock.json"])
 
+    def test_long_stock_filename_can_be_saved(self):
+        path = os.path.join(self.dir.name, "s" * 235 + ".json")
+        store.save(Stock([Item("A-1", "Anvil", 5)]), path)
+        self.assertEqual(os.listdir(self.dir.name), [os.path.basename(path)])
+        self.assertEqual(store.load(path).items(), Stock([Item("A-1", "Anvil", 5)]).items())
+
     def test_fsync_before_replace(self):
         calls = []
         real_replace = os.replace

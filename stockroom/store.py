@@ -27,7 +27,7 @@ def save(stock, path):
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
     # Update the target of a symbolic link, not the link itself.
     path = os.path.realpath(path)
-    directory, name = os.path.split(path)
+    directory = os.path.dirname(path)
     try:
         mode = stat.S_IMODE(os.stat(path).st_mode)
     except FileNotFoundError:
@@ -36,7 +36,7 @@ def save(stock, path):
     # An existing file's mode is requested at creation, so the temporary file is never broader than it.
     create_mode = 0o666 if mode is None else mode
     while True:
-        temp = os.path.join(directory, f".{name}.{secrets.token_hex(6)}.tmp")
+        temp = os.path.join(directory, f".stock-{secrets.token_hex(6)}.tmp")
         try:
             fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, create_mode)
             break
