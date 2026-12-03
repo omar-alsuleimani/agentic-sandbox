@@ -1,5 +1,8 @@
 """Reading and writing a stock file."""
 import json
+import os
+import secrets
+import stat
 
 from .model import Item, Stock
 
@@ -22,6 +25,31 @@ def save(stock, path):
     """Write `stock` to the file at `path`."""
     data = {"version": VERSION,
             "items": [{"sku": item.sku, "name": item.name, "quantity": item.quantity} for item in stock.items()]}
-    with open(path, "w", encoding="utf-8") as stream:
-        json.dump(data, stream, indent=2, ensure_ascii=False)
-        stream.write("\n")
+    directory, name = os.path.split(os.path.abspath(path))
+    try:
+        mode = stat.S_IMODE(os.stat(path).st_mode)
+    except FileNotFoundError:
+        mode = None
+    # O_EXCL with mode 0o666 gives a new file what open(path, "w") would: the umask applies.
+    while True:
+        tmp = os.path.join(directory, f".{name}.{secrets.token_hex(6)}.tmp")
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+            break
+        except FileExistsError:
+            continue
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            if mode is not None:
+                os.fchmod(stream.fileno(), mode)
+            json.dump(data, stream, indent=2, ensure_ascii=False)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+        raise
